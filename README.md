@@ -74,7 +74,7 @@ Then restart your tools. On Windows, use `py` instead of `python3`.
 |---|---|---|---|
 | Rules telling the agent to keep `.relay/HANDOFF.md` up to date | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | `~/.config/opencode/AGENTS.md` |
 | Snapshot after every turn | `Stop` hook | `notify` | `plugins/relay.js` |
-| The `relay` skill (copied) | `~/.claude/skills` | `~/.agents/skills`, `~/.codex/skills` | `~/.claude/skills`, `~/.agents/skills` |
+| The `relay` skill (copied) | `~/.claude/skills` | `~/.agents/skills`, `~/.codex/skills` | `~/.agents/skills`, plus the `/relay` command in `commands/relay.md` |
 
 Each project gets a `.relay/` folder with three files:
 - `HANDOFF.md`: written by the agent
@@ -93,7 +93,7 @@ Open any tool, pick a model with its own model switcher, and type:
 |---|---|
 | Claude Code | `/relay ~/projects/my-app` |
 | Codex | `$relay ~/projects/my-app` |
-| OpenCode | `use the relay skill on ~/projects/my-app` |
+| OpenCode | `/relay ~/projects/my-app` |
 
 Planning a switch while the old tool still works? Type `/relay save` there first for a more complete handoff. You don't need to.
 

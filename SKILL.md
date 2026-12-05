@@ -35,7 +35,7 @@ The relay installer has already set every tool up to keep a handoff automaticall
 2. Tell the user they can switch now. In the next tool:
    - Claude Code: `/relay <path>`
    - Codex: `$relay <path>`
-   - OpenCode: `use the relay skill on <path>`
+   - OpenCode: `/relay <path>`
 
 ## Auto (unattended, rotates between tools on limits)
 

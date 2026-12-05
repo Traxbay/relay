@@ -52,6 +52,13 @@ export const RelayPlugin = async ({ $, directory }) => ({
 })
 """
 
+OPENCODE_CMD = """---
+description: Resume, save or hand off this project between AI coding tools (relay)
+---
+Load the `relay` skill and follow it with these arguments: $ARGUMENTS
+If the skill tool can't find it, read __SKILL__ and follow that file.
+"""
+
 # ---------- unattended runner ----------
 # Order = preference; the runner always goes back to the first agent that's off cooldown.
 AGENTS = {
@@ -289,6 +296,12 @@ def install(on=True):
         elif pf.exists():
             pf.unlink()
         link_skill(HOME / ".agents/skills", on)  # OpenCode also reads ~/.claude/skills
+        cmd = OPENCODE / "commands/relay.md"  # OpenCode's / menu lists commands, not skills
+        if on:
+            cmd.parent.mkdir(parents=True, exist_ok=True)
+            cmd.write_text(OPENCODE_CMD.replace("__SKILL__", str(HOME / ".agents/skills/relay/SKILL.md")))
+        elif cmd.exists():
+            cmd.unlink()
         done.append("OpenCode")
     word = "on" if on else "removed"
     print(f"relay: {word} for {', '.join(done) or 'nothing (no supported tool found)'}."
