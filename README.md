@@ -145,6 +145,15 @@ flowchart TD
 
 Unattended mode runs agents without supervision. The default flags allow file edits only. Loosen them in `scripts/relay.py` only inside a container or a throwaway copy of the repo.
 
+## Tests
+
+```bash
+python3 scripts/relay.py selftest   # core logic
+python3 tests/regression.py         # install/uninstall, snapshots and the runner, in throwaway HOME folders
+```
+
+The regression suite never touches your real config: every test runs against a temporary `HOME`, `CODEX_HOME` and `XDG_CONFIG_HOME`.
+
 ## Limits
 
 - **The agent might skip the handoff.** Updating HANDOFF.md depends on the agent following its instructions. If it doesn't, `recent.md` plus git still show where it stopped.
