@@ -5,6 +5,8 @@
   relay.py uninstall
   relay.py run "Build X" --agents claude:opus,codex:gpt-5.2-codex,opencode   # unattended rotation
   relay.py snapshot --tool T   # called by the hooks after every turn; you never run it
+  relay.py roots ~/Dropbox/Projects D:/Projects   # where to look for your projects
+  relay.py projects            # list recent projects (also shown when Claude Code starts)
   relay.py selftest
 
 Knowledge lives in each project's .relay/ folder, never in a model:
@@ -19,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -30,6 +33,8 @@ SKILL_DIR = SCRIPT.parent.parent
 HOME = Path.home()
 CODEX = Path(os.environ.get("CODEX_HOME", HOME / ".codex"))
 OPENCODE = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "opencode"
+ROOTS_FILE = HOME / ".relay-roots"  # one folder per line: where projects live on THIS machine
+SHOW_PROJECTS = 5
 KEEP_TURNS = 5
 
 START, END = "<!-- relay:start -->", "<!-- relay:end -->"
@@ -104,7 +109,7 @@ def record(cwd, tool, message):
     old = recent.read_text().split(SEP)[1:] if recent.exists() else []
     recent.write_text(SEP.join([HEADER, entry, *old[: KEEP_TURNS - 1]]))
     with (d / "log.md").open("a") as f:
-        f.write(f"- {stamp} {tool}\n")
+        f.write(f"- {stamp} {tool} @ {socket.gethostname()}\n")
 
 
 def last_claude_text(path):
@@ -156,6 +161,75 @@ def codex_notify(args):
             result = 1
     snapshot("codex", payload=payload)
     return result
+
+
+# ---------- recent projects (shown when Claude Code starts) ----------
+def set_roots(paths):
+    roots = [str(Path(p).expanduser().resolve()) for p in paths]
+    for r in roots:
+        if not Path(r).is_dir():
+            sys.exit(f"relay: not a folder: {r}")
+    ROOTS_FILE.write_text("\n".join(roots) + "\n" if roots else "")
+    print("relay: looking for projects in\n  " + "\n  ".join(roots) if roots else "relay: no project folders set")
+
+
+def ago(seconds):
+    for unit, size in (("d", 86400), ("h", 3600), ("min", 60)):
+        if seconds >= size:
+            return f"{int(seconds // size)}{unit} ago"
+    return "just now"
+
+
+def find_projects():
+    """Relay projects under the saved roots, newest first. Finished ones (STATUS: DONE) are left out."""
+    roots = ROOTS_FILE.read_text().split("\n") if ROOTS_FILE.exists() else []
+    found = {}
+    for root in filter(None, (r.strip() for r in roots)):
+        # ponytail: looks 3 levels deep; raise if projects sit deeper
+        for pattern in (".relay", "*/.relay", "*/*/.relay"):
+            for d in Path(root).glob(pattern):
+                files = [f for f in d.iterdir() if f.is_file()]
+                handoff = d / "HANDOFF.md"
+                text = handoff.read_text(errors="replace") if handoff.exists() else ""
+                if not files or "STATUS: DONE" in text:
+                    continue
+                log = (d / "log.md").read_text(errors="replace").strip().splitlines() if (d / "log.md").exists() else []
+                nxt = re.search(r"## Next step\s*\n+(.+)", text)
+                found[d.parent] = {
+                    "path": d.parent,
+                    "when": max(f.stat().st_mtime for f in files),
+                    "who": log[-1].split(" ", 3)[-1] if log else "",  # "- date time tool @ host" -> "tool @ host"
+                    "next": nxt.group(1).strip() if nxt else "(no handoff yet)",
+                }
+    return sorted(found.values(), key=lambda p: p["when"], reverse=True)
+
+
+def projects(hook=False):
+    try:
+        found = find_projects()[:SHOW_PROJECTS]
+    except OSError:
+        if hook:
+            return  # a start-up hook must never block Claude Code
+        raise
+    if not found:
+        if not hook:
+            print("relay: no projects found." + ("" if ROOTS_FILE.exists() else " Set your folders first: relay.py roots <folder>..."))
+        return
+    lines = ["Recent relay projects, newest first:"]
+    for i, p in enumerate(found, 1):
+        lines.append(f"{i}. {p['path'].name}: {ago(time.time() - p['when'])}"
+                     + (f", by {p['who']}" if p["who"] else "") + f"\n   Next: {p['next'][:120]}\n   {p['path']}")
+    text = "\n".join(lines)
+    if not hook:
+        return print(text)
+    print(json.dumps({  # Claude Code SessionStart hook: show the list and tell Claude about it
+        "systemMessage": text + "\nSay a number (e.g. \"resume 2\") to continue one.",
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": text + "\nThe user sees this list. If they pick a project by number or name, "
+                                        "follow the relay skill's Resume steps on that project's path.",
+        },
+    }))
 
 
 # ---------- install / uninstall ----------
@@ -271,10 +345,14 @@ def install(on=True):
         sp = HOME / ".claude/settings.json"
         backup(sp)
         s = json.loads(sp.read_text()) if sp.exists() else {}
-        stop = s.setdefault("hooks", {}).setdefault("Stop", [])
-        stop[:] = [h for h in stop if "relay.py" not in json.dumps(h)]
-        if on:
-            stop.append({"hooks": [{"type": "command", "command": f'"{py}" "{SCRIPT}" snapshot --tool claude'}]})
+        for event, extra, args in (("Stop", {}, "snapshot --tool claude"),
+                                   ("SessionStart", {"matcher": "startup"}, "projects --hook")):
+            hooks = s.setdefault("hooks", {}).setdefault(event, [])
+            hooks[:] = [h for h in hooks if "relay.py" not in json.dumps(h)]
+            if on:
+                hooks.append({**extra, "hooks": [{"type": "command", "command": f'"{py}" "{SCRIPT}" {args}'}]})
+            elif not hooks:
+                del s["hooks"][event]
         sp.parent.mkdir(parents=True, exist_ok=True)
         sp.write_text(json.dumps(s, indent=2) + "\n")
         link_skill(HOME / ".claude/skills", on)
@@ -306,6 +384,8 @@ def install(on=True):
     word = "on" if on else "removed"
     print(f"relay: {word} for {', '.join(done) or 'nothing (no supported tool found)'}."
           + (" Restart them to load it." if on and done else ""))
+    if on and not ROOTS_FILE.exists():
+        print("relay: to see your recent projects when Claude Code starts, run: relay.py roots <your projects folder>")
     return done
 
 
@@ -402,6 +482,23 @@ def selftest():
         assert codex_notify([json.dumps(original), payload]) == 0
         assert seen.read_text() == payload
         assert "chained snapshot" in (Path(t) / ".relay/recent.md").read_text()
+    global ROOTS_FILE
+    saved = ROOTS_FILE
+    with tempfile.TemporaryDirectory() as t:
+        ROOTS_FILE = Path(t) / "roots"
+        for i, (name, status) in enumerate([("old-app", "IN PROGRESS"), ("new-app", "IN PROGRESS"), ("done-app", "DONE")]):
+            p = Path(t) / "code" / name
+            subprocess.run(["git", "init", "-q", str(p)], check=True)
+            record(p, "claude", "hi")
+            (p / ".relay/HANDOFF.md").write_text(f"STATUS: {status}\n\n## Next step\nStep for {name}\n")
+            os.utime(p / ".relay/HANDOFF.md", (time.time() - 100 + i, time.time() - 100 + i))
+            for f in (p / ".relay").iterdir():
+                os.utime(f, (time.time() - 100 + i * 10, time.time() - 100 + i * 10))
+        ROOTS_FILE.write_text(f"{t}/code\n")
+        found = find_projects()
+        assert [p["path"].name for p in found] == ["new-app", "old-app"], found
+        assert found[0]["next"] == "Step for new-app" and found[0]["who"].startswith("claude @ ")
+    ROOTS_FILE = saved
     print("ok")
 
 
@@ -409,7 +506,8 @@ if __name__ == "__main__":
     if os.name == "nt" and not sys.flags.utf8_mode:  # Windows: read/write files as UTF-8 (default from Python 3.15)
         sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv]).returncode)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "selftest"])
+    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "roots", "projects", "selftest"])
+    ap.add_argument("--hook", action="store_true", help="projects: print JSON for Claude Code's SessionStart hook")
     ap.add_argument("arg", nargs="*", help="task/payload; notify takes saved command JSON followed by Codex payload")
     ap.add_argument("--agents", help="comma list of agent[:model], e.g. codex:gpt-5.2-codex,claude:opus")
     ap.add_argument("--tool", help="snapshot: claude | codex | opencode")
@@ -423,5 +521,7 @@ if __name__ == "__main__":
         "run": lambda: run(a.arg[0] if a.arg else None),
         "snapshot": lambda: snapshot(a.tool, a.cwd, a.arg[0] if a.arg else None),
         "notify": lambda: sys.exit(codex_notify(a.arg)),
+        "roots": lambda: set_roots(a.arg),
+        "projects": lambda: projects(a.hook),
         "selftest": selftest,
     }[a.cmd]()

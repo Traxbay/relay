@@ -97,6 +97,27 @@ Open any tool, pick a model with its own model switcher, and type:
 
 Planning a switch while the old tool still works? Type `/relay save` there first for a more complete handoff. You don't need to.
 
+## Recent projects when Claude Code starts
+
+Work on two machines, like a PC at home and a Mac on the road? Keep your projects in a synced folder (Dropbox, OneDrive, iCloud) and tell relay where it is, once on each machine:
+
+```bash
+python3 ~/.relay-tool/scripts/relay.py roots ~/Dropbox/Projects
+```
+
+From then on, every new Claude Code session opens with your recent relay projects, newest first. Each one shows where and when you last worked on it, and its next step:
+
+```
+Recent relay projects, newest first:
+1. shop-api: 2h ago, by claude @ gaming-pc
+   Next: Add the refresh-token test in tests/auth_test.py
+   /Users/you/Dropbox/Projects/shop-api
+```
+
+Say "resume 1" and Claude picks it up through relay. Finished projects (`STATUS: DONE`) are left out. To see the list yourself at any time, run `relay.py projects`.
+
+Paths differ between machines, so each machine keeps its own list of folders, saved in `~/.relay-roots`.
+
 ## Unattended mode
 
 For long tasks you want finished while you're away. Relay itself drives the tools, one after another, with nobody typing:
