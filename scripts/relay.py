@@ -11,9 +11,10 @@ Knowledge lives in each project's .relay/ folder, never in a model:
   HANDOFF.md  written by the agents (global instructions tell them to)
   recent.md   written by hooks after every turn: last messages and changed files
   log.md      who worked when
-Stdlib only. macOS/Linux.
+Stdlib only. macOS, Linux and Windows.
 """
 import argparse
+import ast
 import json
 import os
 import re
@@ -36,7 +37,7 @@ PROTOCOL = f"""{START}
 ## Relay: cross-agent handoff (always on)
 A usage or context limit may cut you off at any moment. If that happens, another agent (Claude Code, Codex or OpenCode, on any model) continues this work. In any git project:
 - At the start of a session, if `.relay/HANDOFF.md` exists, read it and `.relay/recent.md`, then check them against `git status` before you work.
-- Whenever you change files, update `.relay/HANDOFF.md` before your turn ends. Create it if it's missing, with this layout: first line `STATUS: IN PROGRESS` (or `STATUS: DONE` once the goal is done and verified), then the sections Goal, Status, Next step (one exact action), How to verify, Decisions (with the reason), Dead ends (do NOT retry), Gotchas. Keep it short and about the current task only.
+- Whenever you change files, update `.relay/HANDOFF.md` before your turn ends. Create it if it's missing, with this layout: first line `STATUS: IN PROGRESS` (or `STATUS: DONE` once the goal is done and verified), then the sections Goal, Status, Next step (one exact action), How to verify, Decisions (with the reason), Dead ends (do NOT retry), Gotchas. Keep it short. Never replace the overall Goal with your current subtask: list subtasks under Status instead.
 - A turn that changes no files (questions, explanations) doesn't need a handoff update.
 - `.relay/recent.md` and `.relay/log.md` are written automatically by a hook. Don't edit them.
 {END}"""
@@ -127,6 +128,29 @@ def snapshot(tool, cwd=None, payload=None):
         print(f"relay snapshot skipped: {e}", file=sys.stderr)
 
 
+def codex_notify(args):
+    """Chain the user's existing Codex notify command, then record Relay's snapshot."""
+    if len(args) < 2:
+        return 2
+    try:
+        original = json.loads(args[0])
+        payload = args[-1]
+        if not isinstance(original, list) or not all(isinstance(x, str) for x in original):
+            raise ValueError("saved Codex notify command is not an argv list")
+    except (ValueError, TypeError) as e:
+        print(f"relay notify: invalid saved command: {e}", file=sys.stderr)
+        return 2
+    result = 0
+    if original:
+        try:
+            result = subprocess.run([*original, payload], check=False).returncode
+        except OSError as e:
+            print(f"relay notify: existing Codex notify failed to start: {e}", file=sys.stderr)
+            result = 1
+    snapshot("codex", payload=payload)
+    return result
+
+
 # ---------- install / uninstall ----------
 def backup(p):
     if p.exists() and not p.with_suffix(p.suffix + ".relay-bak").exists():
@@ -146,12 +170,91 @@ def set_block(path, on):
 
 
 def link_skill(d, on):
-    link = d / "relay"
-    if link.is_symlink():
-        link.unlink()
-    if on and not link.exists():
-        d.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(SKILL_DIR)
+    """Copy the skill in (not a symlink: some tools skip symlinked skills, and Windows needs admin for them)."""
+    dest = d / "relay"
+    if dest.resolve() == SKILL_DIR:
+        return  # cloned straight into a skills folder: leave it alone
+    if dest.is_symlink():
+        dest.unlink()
+    elif (dest / "SKILL.md").exists() and "name: relay" in (dest / "SKILL.md").read_text():
+        shutil.rmtree(dest)  # our own earlier copy: refresh it
+    if on and not dest.exists():
+        shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns(".git", ".relay", "__pycache__"))
+
+
+def codex_notify_assignment(text):
+    """Return the source span and parsed argv of the top-level notify array, if any."""
+    lines = text.splitlines(keepends=True)
+    offset, section = 0, ""
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped
+        match = re.match(r"^\s*notify\s*=", line) if not section else None
+        if match:
+            start, depth, quoted, escaped = offset, 0, False, False
+            end = offset + len(line)
+            for candidate in lines[i:]:
+                for ch in candidate:
+                    if quoted:
+                        if escaped:
+                            escaped = False
+                        elif ch == "\\":
+                            escaped = True
+                        elif ch == '"':
+                            quoted = False
+                    elif ch == '"':
+                        quoted = True
+                    elif ch == "[":
+                        depth += 1
+                    elif ch == "]":
+                        depth -= 1
+                if depth <= 0 and not quoted:
+                    break
+                end += len(candidate)
+            raw = text[start:end]
+            value = ast.literal_eval(raw.split("=", 1)[1].strip())
+            if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+                raise ValueError("Codex notify must be an array of strings")
+            return start, end, value
+        offset += len(line)
+    return None
+
+
+def toml_argv(argv):
+    # JSON string/array syntax is a compatible subset of TOML basic strings/arrays.
+    return json.dumps(argv, ensure_ascii=False)
+
+
+def set_codex_notify(path, on, py, script):
+    text = path.read_text() if path.exists() else ""
+    assignment = codex_notify_assignment(text)
+    if assignment:
+        start, end, current = assignment
+    else:
+        start = end = len(text)
+        current = None
+    is_relay = bool(current and len(current) >= 3 and
+                    Path(current[1]).resolve() == Path(script).resolve() and
+                    current[2] in ("notify", "snapshot"))
+    if on:
+        if is_relay:
+            return
+        original = (json.loads(current[3]) if current[2] == "notify" and len(current) >= 4 else []) if is_relay else (current or [])
+        wrapped = [py, script, "notify", json.dumps(original, ensure_ascii=False)]
+        replacement = "notify = " + toml_argv(wrapped) + "\n"
+        if current is None and text and not text.endswith("\n"):
+            text += "\n"
+            start = end = len(text)
+        text = text[:start] + replacement + text[end:]
+    elif is_relay:
+        original = json.loads(current[3]) if current[2] == "notify" and len(current) >= 4 else []
+        replacement = ("notify = " + toml_argv(original) + "\n") if original else ""
+        text = text[:start] + replacement + text[end:]
+    else:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
 
 
 def install(on=True):
@@ -173,15 +276,7 @@ def install(on=True):
         set_block(CODEX / "AGENTS.md", on)
         cp = CODEX / "config.toml"
         backup(cp)
-        lines = [l for l in (cp.read_text() if cp.exists() else "").splitlines()
-                 if not (l.startswith("notify") and "relay.py" in l)]
-        if on and any(re.match(r"\s*notify\s*=", l) for l in lines):
-            print(f"relay: Codex already runs a notify program, so its per-turn snapshot is skipped.\n"
-                  f"       Have that program also run: {py} {SCRIPT} snapshot --tool codex '<json>'")
-        elif on:
-            lines.insert(0, "notify = " + json.dumps([py, str(SCRIPT), "snapshot", "--tool", "codex"]))  # top-level key
-        cp.parent.mkdir(parents=True, exist_ok=True)
-        cp.write_text("\n".join(lines) + "\n")
+        set_codex_notify(cp, on, py, str(SCRIPT))
         link_skill(HOME / ".agents/skills", on)
         link_skill(CODEX / "skills", on)
         done.append("Codex")
@@ -275,13 +370,34 @@ def selftest():
         assert r.count(SEP) == KEEP_TURNS and "msg 6" in r and "msg 1" not in r, r
         assert ".relay/" in (Path(t) / ".git/info/exclude").read_text()
     assert START not in strip_block("mine\n\n" + PROTOCOL + "\n") and "mine" in strip_block("mine\n" + PROTOCOL)
+    with tempfile.TemporaryDirectory() as t:
+        subprocess.run(["git", "init", "-q", t], check=True)
+        cfg = Path(t) / "config.toml"
+        old = ["/usr/bin/example-notify", "turn-ended"]
+        cfg.write_text("notify = " + toml_argv(old) + "\n\n[other]\nkeep = true\n")
+        set_codex_notify(cfg, True, sys.executable, str(SCRIPT))
+        set_codex_notify(cfg, True, sys.executable, str(SCRIPT))
+        wrapped = codex_notify_assignment(cfg.read_text())[2]
+        assert wrapped[2] == "notify" and json.loads(wrapped[3]) == old
+        set_codex_notify(cfg, False, sys.executable, str(SCRIPT))
+        assert codex_notify_assignment(cfg.read_text())[2] == old
+        assert "[other]\nkeep = true" in cfg.read_text()
+        set_codex_notify(cfg, True, sys.executable, str(SCRIPT))
+        payload = json.dumps({"cwd": t, "last-assistant-message": "chained snapshot"})
+        seen = Path(t) / "received.json"
+        original = [sys.executable, "-c", "import pathlib,sys; pathlib.Path(sys.argv[1]).write_text(sys.argv[2])", str(seen)]
+        assert codex_notify([json.dumps(original), payload]) == 0
+        assert seen.read_text() == payload
+        assert "chained snapshot" in (Path(t) / ".relay/recent.md").read_text()
     print("ok")
 
 
 if __name__ == "__main__":
+    if os.name == "nt" and not sys.flags.utf8_mode:  # Windows: read/write files as UTF-8 (default from Python 3.15)
+        sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv]).returncode)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "selftest"])
-    ap.add_argument("arg", nargs="?", help="task for `run`; JSON payload from Codex for `snapshot`")
+    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "selftest"])
+    ap.add_argument("arg", nargs="*", help="task/payload; notify takes saved command JSON followed by Codex payload")
     ap.add_argument("--agents", help="comma list of agent[:model], e.g. codex:gpt-5.2-codex,claude:opus")
     ap.add_argument("--tool", help="snapshot: claude | codex | opencode")
     ap.add_argument("--cwd", help="snapshot: project folder (OpenCode passes it)")
@@ -291,7 +407,8 @@ if __name__ == "__main__":
     {
         "install": lambda: install(True),
         "uninstall": lambda: install(False),
-        "run": lambda: run(a.arg),
-        "snapshot": lambda: snapshot(a.tool, a.cwd, a.arg),
+        "run": lambda: run(a.arg[0] if a.arg else None),
+        "snapshot": lambda: snapshot(a.tool, a.cwd, a.arg[0] if a.arg else None),
+        "notify": lambda: sys.exit(codex_notify(a.arg)),
         "selftest": selftest,
     }[a.cmd]()
