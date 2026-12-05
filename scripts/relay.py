@@ -17,6 +17,8 @@ Stdlib only. macOS, Linux and Windows.
 """
 import argparse
 import ast
+import atexit
+import functools
 import json
 import os
 import re
@@ -79,14 +81,49 @@ LIMIT_RE = re.compile(
 PROMPT = "Continue the task in .relay/HANDOFF.md from its 'Next step', following the Relay rules."
 TEMPLATE = "STATUS: IN PROGRESS\n\n## Goal\n{task}\n\n## Status\nNot started.\n\n## Next step\nPlan the work.\n"
 
+# ---------- optional Judgment tracing ----------
+# Off unless judgeval is installed AND JUDGMENT_API_KEY + JUDGMENT_ORG_ID are set; relay itself stays stdlib only.
+# RELAY_JUDGMENT_PROJECT (default "first project"), RELAY_JUDGMENT_ENV (environment label),
+# RELAY_JUDGMENT_LABEL (app.data_label on every span, e.g. "synthetic-onboarding"; works with ingest keys,
+# unlike Tracer.tag, which ingest keys may not call).
+TRACER = None
+if os.environ.get("JUDGMENT_API_KEY") and os.environ.get("JUDGMENT_ORG_ID"):
+    try:
+        from judgeval import Tracer as TRACER
+        TRACER.init(project_name=os.environ.get("RELAY_JUDGMENT_PROJECT", "first project"),
+                    environment=os.environ.get("RELAY_JUDGMENT_ENV") or None)
+        atexit.register(TRACER.shutdown)  # flushes queued spans, also on sys.exit
+    except Exception as e:  # opted in but judgeval is missing, broken or rejected init: say so, keep working
+        print(f"relay: Judgment tracing off: {e}", file=sys.stderr)
+        TRACER = None
+LABEL = os.environ.get("RELAY_JUDGMENT_LABEL")
+
+
+def traced(span_type, name, root=False):
+    """Record a call as a Judgment span (args = input, return value = output); a no-op without tracing."""
+    def deco(f):
+        if not TRACER:
+            return f
+
+        @functools.wraps(f)
+        def inner(*a, **k):
+            if root and LABEL:
+                TRACER.set_propagating_attribute("app.data_label", LABEL)
+            return f(*a, **k)
+        return TRACER.observe(inner, span_type=span_type, span_name=name)
+    return deco
+
+
 HEADER = "# Recent turns, newest first (written automatically by relay; don't edit)\n"
 SEP = "\n<!-- turn -->\n"
 
 
+@traced("tool", "git")
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True).stdout.strip()
 
 
+@traced("tool", "record_turn")
 def record(cwd, tool, message):
     """Add this turn to .relay/recent.md (keeps the last KEEP_TURNS) and to log.md."""
     root = git(cwd, "rev-parse", "--show-toplevel")
@@ -112,6 +149,7 @@ def record(cwd, tool, message):
         f.write(f"- {stamp} {tool} @ {socket.gethostname()}\n")
 
 
+@traced("tool", "read_claude_transcript")
 def last_claude_text(path):
     if not path or not Path(path).exists():
         return ""
@@ -128,6 +166,7 @@ def last_claude_text(path):
     return ""
 
 
+@traced("function", "snapshot_hook", root=True)
 def snapshot(tool, cwd=None, payload=None):
     try:
         if tool == "claude":  # Claude Code Stop hook: JSON on stdin
@@ -140,6 +179,7 @@ def snapshot(tool, cwd=None, payload=None):
         print(f"relay snapshot skipped: {e}", file=sys.stderr)
 
 
+@traced("function", "codex_notify_hook", root=True)
 def codex_notify(args):
     """Chain the user's existing Codex notify command, then record Relay's snapshot."""
     if len(args) < 2:
@@ -180,6 +220,7 @@ def ago(seconds):
     return "just now"
 
 
+@traced("tool", "find_projects")
 def find_projects():
     """Relay projects under the saved roots, newest first. Finished ones (STATUS: DONE) are left out."""
     roots = ROOTS_FILE.read_text().split("\n") if ROOTS_FILE.exists() else []
@@ -204,6 +245,7 @@ def find_projects():
     return sorted(found.values(), key=lambda p: p["when"], reverse=True)
 
 
+@traced("function", "projects_hook", root=True)
 def projects(hook=False):
     try:
         found = find_projects()[:SHOW_PROJECTS]
@@ -406,6 +448,7 @@ def choose(spec):
     AGENTS = chosen
 
 
+@traced("tool", "agent_cli")  # ponytail: records the full CLI output; trim if spans near 8 MiB
 def run_agent(name):
     proc = subprocess.Popen([p.replace("{p}", PROMPT) for p in AGENTS[name]],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -417,6 +460,7 @@ def run_agent(name):
     return proc.returncode, "".join(out)
 
 
+@traced("agent", "relay_run", root=True)
 def run(task=None):
     handoff = Path(".relay/HANDOFF.md")
     if not handoff.exists():
