@@ -179,10 +179,10 @@ def set_block(path, on):
 def link_skill(d, on):
     """Copy the skill in (not a symlink: some tools skip symlinked skills, and Windows needs admin for them)."""
     dest = d / "relay"
-    if dest.resolve() == SKILL_DIR:
-        return  # cloned straight into a skills folder: leave it alone
     if dest.is_symlink():
-        dest.unlink()
+        dest.unlink()  # older relay installs symlinked; some tools never see those, so replace with a copy
+    elif dest.resolve() == SKILL_DIR:
+        return  # cloned straight into a skills folder: leave it alone
     elif (dest / "SKILL.md").exists() and "name: relay" in (dest / "SKILL.md").read_text():
         shutil.rmtree(dest)  # our own earlier copy: refresh it
     if on and not dest.exists():
@@ -272,11 +272,13 @@ def install(on=True):
         backup(sp)
         s = json.loads(sp.read_text()) if sp.exists() else {}
         stop = s.setdefault("hooks", {}).setdefault("Stop", [])
+        before = json.dumps(stop)
         stop[:] = [h for h in stop if "relay.py" not in json.dumps(h)]
         if on:
             stop.append({"hooks": [{"type": "command", "command": f'"{py}" "{SCRIPT}" snapshot --tool claude'}]})
-        sp.parent.mkdir(parents=True, exist_ok=True)
-        sp.write_text(json.dumps(s, indent=2) + "\n")
+        if on or json.dumps(stop) != before:  # don't invent or rewrite settings.json on a no-op uninstall
+            sp.parent.mkdir(parents=True, exist_ok=True)
+            sp.write_text(json.dumps(s, indent=2) + "\n")
         link_skill(HOME / ".claude/skills", on)
         done.append("Claude Code")
     if shutil.which("codex") or CODEX.exists():
