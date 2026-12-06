@@ -106,11 +106,28 @@ def traced(span_type, name, root=False):
             return f
 
         @functools.wraps(f)
-        def inner(*a, **k):
-            if root and LABEL:
-                TRACER.set_propagating_attribute("app.data_label", LABEL)
-            return f(*a, **k)
-        return TRACER.observe(inner, span_type=span_type, span_name=name)
+        def outer(*a, **k):
+            # judgeval 1.12.1 ends sync spans only on Exception; a SystemExit leaves the span open and it is
+            # never exported. So catch it inside the span, record it as the output, and re-raise outside.
+            exits = []
+
+            @functools.wraps(f)
+            def inner(*a, **k):
+                if root and LABEL:
+                    TRACER.set_propagating_attribute("app.data_label", LABEL)
+                try:
+                    return f(*a, **k)
+                except SystemExit as e:
+                    exits.append(e)
+                    if e.code not in (None, 0):
+                        from opentelemetry.trace import Status, StatusCode
+                        TRACER.get_current_span().set_status(Status(StatusCode.ERROR, str(e.code)))
+                    return f"exit: {e.code}"
+            result = TRACER.observe(inner, span_type=span_type, span_name=name)(*a, **k)
+            if exits:
+                raise exits[0]
+            return result
+        return outer
     return deco
 
 
