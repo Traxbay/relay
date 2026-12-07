@@ -7,7 +7,6 @@
   relay.py snapshot --tool T   # called by the hooks after every turn; you never run it
   relay.py roots ~/Dropbox/Projects D:/Projects   # where to look for your projects
   relay.py projects            # list recent projects (also shown when Claude Code starts)
-  relay.py status              # in a project: everything an agent needs to resume it
   relay.py selftest
 
 Knowledge lives in each project's .relay/ folder, never in a model:
@@ -193,7 +192,14 @@ def snapshot(tool, cwd=None, payload=None):
         else:  # Codex notify: JSON as the last argument; OpenCode passes --cwd only
             data = json.loads(payload) if payload else {}
         msg = data.get("last-assistant-message") or last_claude_text(data.get("transcript_path"))
-        record(cwd or data.get("cwd") or os.getcwd(), tool, msg)
+        cwd = cwd or data.get("cwd") or os.getcwd()
+        record(cwd, tool, msg)
+        root = git(cwd, "rev-parse", "--show-toplevel")
+        if tool == "claude" and root and not data.get("stop_hook_active"):  # block once, never loop
+            gaps = handoff_gaps(root)
+            if gaps:  # Claude Code Stop hook: sends Claude back to fix the handoff before stopping
+                print(json.dumps({"decision": "block", "reason": "relay: fix .relay/HANDOFF.md before you stop:\n- "
+                                  + "\n- ".join(gaps)}))
     except Exception as e:  # a hook must never break the agent
         print(f"relay snapshot skipped: {e}", file=sys.stderr)
 
@@ -230,28 +236,16 @@ def handoff_problems(text):
                        if not re.search(rf"^##\s+{re.escape(s)}\b", text, re.M | re.I)]
 
 
-def show_status(cwd="."):
-    """One print with everything a resuming agent must read, plus what HANDOFF.md fails to record."""
-    root = git(cwd, "rev-parse", "--show-toplevel")
-    if not root:
-        sys.exit("relay: not a git project")
-    root = Path(root)
-    d = root / ".relay"
-    read = lambda f: (d / f).read_text(errors="replace").strip() if (d / f).exists() else ""
-    handoff = read("HANDOFF.md")
+def handoff_gaps(root):
+    """What an existing HANDOFF.md gets wrong: layout problems and uncommitted files it never mentions."""
+    hp = Path(root) / ".relay/HANDOFF.md"
+    if not hp.exists():
+        return []
+    handoff = hp.read_text(errors="replace")
     changed = git(root, "diff", "--name-only", "HEAD").splitlines() + \
         git(root, "ls-files", "--others", "--exclude-standard").splitlines()
-    unrecorded = [f for f in dict.fromkeys(changed) if f not in handoff and Path(f).name not in handoff]
-    for title, body in (
-        ("HANDOFF.md", handoff or "(missing: rebuild it from recent.md, git and the code)"),
-        ("recent.md (newest first)", read("recent.md") or "(none)"),
-        ("log.md (last 10)", "\n".join(read("log.md").splitlines()[-10:]) or "(none)"),
-        ("git log --oneline -15", git(root, "log", "--oneline", "-15") or "(no commits)"),
-        ("git diff --stat HEAD", git(root, "diff", "--stat", "HEAD") or "(no changes)"),
-        ("HANDOFF.md layout problems", ("\n".join(handoff_problems(handoff)) or "(none)") if handoff else "(no HANDOFF.md)"),
-        ("Changed files HANDOFF.md doesn't mention: inspect them and record them", "\n".join(unrecorded) or "(none)"),
-    ):
-        print(f"===== {title}\n{body}\n")
+    return handoff_problems(handoff) + [f"changed file not recorded: {f}" for f in dict.fromkeys(changed)
+                                        if not f.startswith(".relay/") and f not in handoff and Path(f).name not in handoff]
 
 
 # ---------- recent projects (shown when Claude Code starts) ----------
@@ -320,7 +314,7 @@ def projects(hook=False):
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
             "additionalContext": text + "\nThe user sees this list. If they pick a project by number or name, "
-                                        "follow the relay skill's Resume steps on that project's path.",
+                                        "work in that project's folder and follow the Relay rules.",
         },
     }))
 
@@ -572,12 +566,9 @@ def selftest():
         for f in ("noted.py", "sneaky.py"):
             (Path(t) / f).write_text("x\n")
         (Path(t) / ".relay").mkdir()
+        assert handoff_gaps(t) == [], "no HANDOFF.md means relay isn't in use: nothing to enforce"
         (Path(t) / ".relay/HANDOFF.md").write_text(good + "\nTouched noted.py\n")
-        import contextlib, io
-        with contextlib.redirect_stdout(io.StringIO()) as out:
-            show_status(t)
-        unrecorded = out.getvalue().split("doesn't mention: inspect them and record them\n")[1]
-        assert "sneaky.py" in unrecorded and "noted.py" not in unrecorded, out.getvalue()
+        assert handoff_gaps(t) == ["changed file not recorded: sneaky.py"], handoff_gaps(t)
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["git", "init", "-q", t], check=True)
         cfg = Path(t) / "config.toml"
@@ -621,7 +612,7 @@ if __name__ == "__main__":
     if os.name == "nt" and not sys.flags.utf8_mode:  # Windows: read/write files as UTF-8 (default from Python 3.15)
         sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv]).returncode)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "roots", "projects", "status", "selftest"])
+    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "roots", "projects", "selftest"])
     ap.add_argument("--hook", action="store_true", help="projects: print JSON for Claude Code's SessionStart hook")
     ap.add_argument("arg", nargs="*", help="task/payload; notify takes saved command JSON followed by Codex payload")
     ap.add_argument("--agents", help="comma list of agent[:model], e.g. codex:gpt-5.2-codex,claude:opus")
@@ -638,6 +629,5 @@ if __name__ == "__main__":
         "notify": lambda: sys.exit(codex_notify(a.arg)),
         "roots": lambda: set_roots(a.arg),
         "projects": lambda: projects(a.hook),
-        "status": lambda: show_status(a.arg[0] if a.arg else "."),
         "selftest": selftest,
     }[a.cmd]()

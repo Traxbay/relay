@@ -423,6 +423,27 @@ def claude_snapshot_uses_transcript(tmp):
 
 
 @test
+def claude_stop_hook_enforces_handoff(tmp):
+    """Ablation (eval/REPORT.md): agents broke the layout or skipped changed files; the Stop hook sends them back once."""
+    home, env, _ = sandbox(tmp)
+    proj = init_project(Path(tmp) / "proj")
+    stop = lambda **k: relay(env, "snapshot", "--tool", "claude", stdin=json.dumps({"cwd": str(proj), **k}))
+    (proj / "new.py").write_text("x\n")
+    r = stop()
+    check(r.returncode == 0 and r.stdout.strip() == "", "blocked a project that has no HANDOFF.md", r.stdout)
+    (proj / ".relay/HANDOFF.md").write_text("Goal: something\n")
+    r = stop()
+    reason = json.loads(r.stdout)["reason"] if r.stdout.strip() else ""
+    check(json.loads(r.stdout or "{}").get("decision") == "block", "bad handoff not blocked", r.stdout + r.stderr)
+    check("STATUS" in reason and "## Next step" in reason and "new.py" in reason, "block reason incomplete", reason)
+    check(stop(stop_hook_active=True).stdout.strip() == "", "blocked twice in a row (would loop)")
+    good = "STATUS: IN PROGRESS\n" + "".join(f"\n## {s}\nnew.py\n" for s in
+                                             ("Goal", "Status", "Next step", "How to verify", "Decisions", "Dead ends", "Gotchas"))
+    (proj / ".relay/HANDOFF.md").write_text(good)
+    check(stop().stdout.strip() == "", "blocked a complete handoff")
+
+
+@test
 def snapshot_rotation_and_truncation(tmp):
     home, env, _ = sandbox(tmp)
     proj = init_project(Path(tmp) / "proj")

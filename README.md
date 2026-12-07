@@ -32,7 +32,7 @@ flowchart LR
 Two things keep the memory up to date, so you never have to remember to save:
 
 1. **Rules.** Each tool's global instructions tell the agent to keep `HANDOFF.md` current.
-2. **A hook.** After every turn, a hook saves the last messages and the changed files to `recent.md`. It works even if the agent forgot the rules or was cut off mid-step.
+2. **A hook.** After every turn, a hook saves the last messages and the changed files to `recent.md`. It works even if the agent forgot the rules or was cut off mid-step. In Claude Code the same hook also checks an existing `HANDOFF.md`: if a section is missing or a changed file isn't mentioned, it sends Claude back once to fix it.
 
 Here's what a switch looks like:
 

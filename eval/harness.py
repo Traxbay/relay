@@ -171,8 +171,13 @@ def section(text, name):
     return m.group(1).strip() if m else ""
 
 
+def base(d):
+    """The fixture's own commit: agents may commit their work, so never diff against HEAD."""
+    return sh(["git", "rev-list", "--max-parents=0", "HEAD"], cwd=d).stdout.split()[0]
+
+
 def changed_files(d):
-    return set(sh(["git", "diff", "--name-only", "HEAD"], cwd=d).stdout.split()) | \
+    return set(sh(["git", "diff", "--name-only", base(d)], cwd=d).stdout.split()) | \
         set(sh(["git", "ls-files", "--others", "--exclude-standard"], cwd=d).stdout.split())
 
 
@@ -259,7 +264,7 @@ def bundle(out, rid, r):
         c = Path(t) / "c"
         shutil.copytree(d, c, ignore=shutil.ignore_patterns("__pycache__", ".relay"))
         sh(["git", "add", "-A"], cwd=c)
-        diff = sh(["git", "diff", "--cached", "HEAD"], cwd=c).stdout
+        diff = sh(["git", "diff", "--cached", base(c)], cwd=c).stdout
     hp = d / ".relay/HANDOFF.md"
     h = hp.read_text(encoding="utf-8", errors="replace") if hp.exists() else "(no HANDOFF.md)"
     text = f"```diff\n{diff[:12000]}\n```\nHANDOFF.md after:\n```\n{h[:6000]}\n```"
