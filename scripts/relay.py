@@ -7,6 +7,7 @@
   relay.py snapshot --tool T   # called by the hooks after every turn; you never run it
   relay.py roots ~/Dropbox/Projects D:/Projects   # where to look for your projects
   relay.py projects            # list recent projects (also shown when Claude Code starts)
+  relay.py status              # in a project: everything an agent needs to resume it
   relay.py selftest
 
 Knowledge lives in each project's .relay/ folder, never in a model:
@@ -39,6 +40,7 @@ ROOTS_FILE = HOME / ".relay-roots"  # one folder per line: where projects live o
 SHOW_PROJECTS = 5
 KEEP_TURNS = 5
 
+SECTIONS = ("Goal", "Status", "Next step", "How to verify", "Decisions", "Dead ends", "Gotchas")  # HANDOFF.md layout
 START, END = "<!-- relay:start -->", "<!-- relay:end -->"
 PROTOCOL = f"""{START}
 ## Relay: cross-agent handoff (always on)
@@ -220,6 +222,38 @@ def codex_notify(args):
     return result
 
 
+def handoff_problems(text):
+    """Ways HANDOFF.md breaks the layout PROTOCOL asks for; empty when it's fine."""
+    problems = [] if re.match(r"STATUS: (IN PROGRESS|DONE)\s*$", text.split("\n", 1)[0]) else [
+        "first line must be STATUS: IN PROGRESS or STATUS: DONE"]
+    return problems + [f"missing section: ## {s}" for s in SECTIONS
+                       if not re.search(rf"^##\s+{re.escape(s)}\b", text, re.M | re.I)]
+
+
+def show_status(cwd="."):
+    """One print with everything a resuming agent must read, plus what HANDOFF.md fails to record."""
+    root = git(cwd, "rev-parse", "--show-toplevel")
+    if not root:
+        sys.exit("relay: not a git project")
+    root = Path(root)
+    d = root / ".relay"
+    read = lambda f: (d / f).read_text(errors="replace").strip() if (d / f).exists() else ""
+    handoff = read("HANDOFF.md")
+    changed = git(root, "diff", "--name-only", "HEAD").splitlines() + \
+        git(root, "ls-files", "--others", "--exclude-standard").splitlines()
+    unrecorded = [f for f in dict.fromkeys(changed) if f not in handoff and Path(f).name not in handoff]
+    for title, body in (
+        ("HANDOFF.md", handoff or "(missing: rebuild it from recent.md, git and the code)"),
+        ("recent.md (newest first)", read("recent.md") or "(none)"),
+        ("log.md (last 10)", "\n".join(read("log.md").splitlines()[-10:]) or "(none)"),
+        ("git log --oneline -15", git(root, "log", "--oneline", "-15") or "(no commits)"),
+        ("git diff --stat HEAD", git(root, "diff", "--stat", "HEAD") or "(no changes)"),
+        ("HANDOFF.md layout problems", ("\n".join(handoff_problems(handoff)) or "(none)") if handoff else "(no HANDOFF.md)"),
+        ("Changed files HANDOFF.md doesn't mention: inspect them and record them", "\n".join(unrecorded) or "(none)"),
+    ):
+        print(f"===== {title}\n{body}\n")
+
+
 # ---------- recent projects (shown when Claude Code starts) ----------
 def set_roots(paths):
     roots = [str(Path(p).expanduser().resolve()) for p in paths]
@@ -319,7 +353,7 @@ def link_skill(d, on):
     elif (dest / "SKILL.md").exists() and "name: relay" in (dest / "SKILL.md").read_text():
         shutil.rmtree(dest)  # our own earlier copy: refresh it
     if on and not dest.exists():
-        shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns(".git", ".relay", "__pycache__"))
+        shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns(".git", ".github", ".relay", "__pycache__", "eval"))
 
 
 def codex_notify_assignment(text):
@@ -528,6 +562,22 @@ def selftest():
         assert r.count(SEP) == KEEP_TURNS and "msg 6" in r and "msg 1" not in r, r
         assert ".relay/" in (Path(t) / ".git/info/exclude").read_text()
     assert START not in strip_block("mine\n\n" + PROTOCOL + "\n") and "mine" in strip_block("mine\n" + PROTOCOL)
+    assert all(s in PROTOCOL for s in SECTIONS), "PROTOCOL must name every HANDOFF.md section"
+    good = "STATUS: IN PROGRESS\n" + "".join(f"\n## {s} (note)\nx\n" for s in SECTIONS)
+    assert handoff_problems(good) == [], handoff_problems(good)
+    assert handoff_problems("## Goal\nx") == ["first line must be STATUS: IN PROGRESS or STATUS: DONE"] + [
+        f"missing section: ## {s}" for s in SECTIONS[1:]]
+    with tempfile.TemporaryDirectory() as t:
+        subprocess.run(["git", "init", "-q", t], check=True)
+        for f in ("noted.py", "sneaky.py"):
+            (Path(t) / f).write_text("x\n")
+        (Path(t) / ".relay").mkdir()
+        (Path(t) / ".relay/HANDOFF.md").write_text(good + "\nTouched noted.py\n")
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            show_status(t)
+        unrecorded = out.getvalue().split("doesn't mention: inspect them and record them\n")[1]
+        assert "sneaky.py" in unrecorded and "noted.py" not in unrecorded, out.getvalue()
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["git", "init", "-q", t], check=True)
         cfg = Path(t) / "config.toml"
@@ -571,7 +621,7 @@ if __name__ == "__main__":
     if os.name == "nt" and not sys.flags.utf8_mode:  # Windows: read/write files as UTF-8 (default from Python 3.15)
         sys.exit(subprocess.run([sys.executable, "-X", "utf8", *sys.argv]).returncode)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "roots", "projects", "selftest"])
+    ap.add_argument("cmd", choices=["install", "uninstall", "run", "snapshot", "notify", "roots", "projects", "status", "selftest"])
     ap.add_argument("--hook", action="store_true", help="projects: print JSON for Claude Code's SessionStart hook")
     ap.add_argument("arg", nargs="*", help="task/payload; notify takes saved command JSON followed by Codex payload")
     ap.add_argument("--agents", help="comma list of agent[:model], e.g. codex:gpt-5.2-codex,claude:opus")
@@ -588,5 +638,6 @@ if __name__ == "__main__":
         "notify": lambda: sys.exit(codex_notify(a.arg)),
         "roots": lambda: set_roots(a.arg),
         "projects": lambda: projects(a.hook),
+        "status": lambda: show_status(a.arg[0] if a.arg else "."),
         "selftest": selftest,
     }[a.cmd]()

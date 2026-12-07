@@ -6,16 +6,9 @@ license: MIT
 
 # Relay
 
-The relay installer has already set every tool up to keep a handoff automatically:
-- Global instructions tell every agent to keep `.relay/HANDOFF.md` up to date.
-- A hook writes `.relay/recent.md` after every turn: the last few messages and the changed files, even if the agent was cut off.
-- `.relay/log.md` records which tool worked when.
+`relay.py` below is `<this skill's folder>/scripts/relay.py`; run it with `python3` (`py` on Windows).
 
-`.relay/` is ignored by git locally, so it never appears in commits.
-
-## Choose the mode from what the user wrote after the skill name
-
-| User wrote | Mode |
+| User wrote after the skill name | Mode |
 |---|---|
 | A folder path, or nothing (use the current folder) | **Resume** |
 | `save`, or says they're about to switch | **Save** |
@@ -23,20 +16,16 @@ The relay installer has already set every tool up to keep a handoff automaticall
 
 ## Resume
 
-1. Work inside the project folder, using its absolute path.
-2. Read `.relay/HANDOFF.md` (it may be missing), `.relay/recent.md` and the last 10 lines of `.relay/log.md`.
-3. Run `git log --oneline -15`, `git status` and `git diff --stat`. The newest entry in recent.md shows where the last agent stopped. Any change in git that HANDOFF.md doesn't mention is unrecorded work: inspect it and add it to HANDOFF.md. If HANDOFF.md is missing, rebuild it from recent.md, git and the code.
-4. Run the checks under "How to verify", if there are any.
-5. Tell the user, in five lines or fewer: where things stand, what you'll do next, and anything that conflicts. Then continue from "Next step", unless they asked only for a status check.
+1. In the project folder, run `relay.py status`. It prints the handoff, the last turns, git state, layout problems and changed files HANDOFF.md doesn't mention.
+2. Inspect each unrecorded change and record it in HANDOFF.md; fix any layout problem. If HANDOFF.md is missing, rebuild it from recent.md, git and the code.
+3. Run the checks under "How to verify".
+4. Tell the user, in five lines or fewer: where things stand, what you'll do next, and anything that conflicts. Then continue from "Next step", unless they asked only for a status check.
 
 ## Save (a planned switch)
 
-1. Update HANDOFF.md as if you will disappear right now. Put any half-formed plans or suspicions under Gotchas.
-2. Tell the user they can switch now. In the next tool:
-   - Claude Code: `/relay <path>`
-   - Codex: `$relay <path>`
-   - OpenCode: `/relay <path>`
+1. Update HANDOFF.md as if you will disappear right now. Put half-formed plans and suspicions under Gotchas.
+2. Tell the user they can switch now: `/relay <path>` in Claude Code or OpenCode, `$relay <path>` in Codex.
 
-## Auto (unattended, rotates between tools on limits)
+## Auto
 
-In the project folder, run `python3 <this skill's folder>/scripts/relay.py run "<task>" --agents claude:opus,codex,opencode`. The order sets preference, and the text after `:` sets the model. Before starting it, tell the user that each agent will run without supervision.
+Tell the user each agent will run without supervision, then in the project folder run `relay.py run "<task>" --agents claude:opus,codex,opencode` (order = preference, text after `:` = model).

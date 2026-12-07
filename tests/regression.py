@@ -2,6 +2,7 @@
 """Regression suite for the relay installer (sandboxed HOME; live config untouched)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -122,6 +123,26 @@ def no_hardcoded_home_or_windows_only_assumptions(tmp):
     check("/Users/" not in src, "script hardcodes a macOS home path")
     check("os.name == \"nt\"" in src, "Windows utf8 re-exec guard missing")
     check("subprocess.run([sys.executable, \"-X\", \"utf8\"" in src, "utf8 re-exec not present")
+
+
+@test
+def docs_match_code(tmp):
+    """Facts README.md and SKILL.md state must match the code, so prose can't drift."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("relay_mod", SCRIPT)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    readme, skill = read(REPO / "README.md"), read(REPO / "SKILL.md")
+    check(skill.startswith("---\nname: relay\n"), "SKILL.md frontmatter must start with name: relay (link_skill relies on it)")
+    check(f"last {m.KEEP_TURNS} turns" in readme, "README turn count != KEEP_TURNS")
+    check(f"after {m.MAX_ROUNDS} rounds" in readme, "README round limit != MAX_ROUNDS")
+    check(f"for {m.LIMIT_COOLDOWN // 3600} hour" in readme, "README cooldown != LIMIT_COOLDOWN")
+    cmds = set(re.findall(r"relay\.py (\w+)", readme + skill + read(SCRIPT)))
+    choices = set(re.search(r'choices=\[([^\]]*)\]', read(SCRIPT)).group(1).replace('"', "").replace(" ", "").split(","))
+    check(cmds <= choices, "docs mention subcommands the CLI lacks", cmds - choices)
+    for spec_ in re.findall(r"--agents ([\w:.,-]+)", readme + skill):
+        names = {a.partition(":")[0] for a in spec_.split(",")}
+        check(names <= set(m.AGENTS), "docs name an unknown agent", spec_)
 
 
 # ---------------------------------------------------------- fresh install

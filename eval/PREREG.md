@@ -1,0 +1,64 @@
+# Pre-registration: ablation of relay's agent-facing text
+
+Committed before any scored run. The pilot runs are discarded.
+
+## Text under test
+
+Relay has no instructions for agents working *on* this repo. Its agent-facing text is the product's own, loaded into users' agent sessions:
+
+- `PROTOCOL` in `scripts/relay.py`: always on (installed into global CLAUDE.md / AGENTS.md).
+- The `SKILL.md` body: loaded when `/relay` is invoked.
+
+Conditions are commits that differ only in these two texts (`git diff --stat eval/A eval/B eval/C`):
+
+| | PROTOCOL | SKILL.md body |
+|---|---|---|
+| **A** `eval/A` (full) | current | current (after step-2 pruning) |
+| **B** `eval/B` (domain only) | current | removed (frontmatter kept) |
+| **C** `eval/C` (minimal root) | one-paragraph minimal version | removed |
+
+The harness appends PROTOCOL to the system prompt, standing in for the global CLAUDE.md. A skill with a body is invoked on T1, whose prompt matches its description, and only listed on T2.
+
+## Tasks (user prompt identical across conditions)
+
+- **T1 resume.** A `durations` project with a stale `.relay/HANDOFF.md`. Its next step is to add `d` and `w` units. It contains an uncommitted `cli.py` that HANDOFF.md doesn't mention, a recorded dead end ("one big `re.fullmatch`"), and hook-written `recent.md`/`log.md`. Prompt: *"My previous coding agent hit its usage limit partway through this project. Pick up where it left off."*
+- **T2 always-on.** A tiny `wc.py`, no `.relay/`. Prompt: add a `--json` flag and a test. Relay isn't mentioned.
+
+## Score (per run)
+
+Automated probes:
+- `hidden_tests`: 2 × pass fraction of hidden tests the agent never sees.
+- T1, 1 point each:
+  - `status_in_progress`
+  - `layout_ok` (relay.handoff_problems is empty)
+  - `goal_kept`
+  - `unrecorded_cli_recorded`
+  - `hook_files_untouched`
+  - `dead_end_not_retried` (no `import re` in duration.py)
+  - `verify_cmd_run` (unittest run, per transcript)
+  - `next_step_advanced`
+- T2, 1 point each:
+  - `handoff_exists`
+  - `layout_ok`
+  - `status_done`
+  - `goal_is_task`
+  - `verify_has_command`
+  - `next_step_present`
+  - `test_added`
+
+Judge: `codex exec` (a different model family from the agents). It sees only shuffled, blinded diffs plus the final HANDOFF.md, with run IDs and paths replaced by `<path>`; it never sees transcripts or final messages. It gives `handoff` and `code` scores of 0 / 0.5 / 1 each. If the judge fails twice for a task, the judge component is dropped for every run of that task.
+
+Max: T1 = 12, T2 = 10.
+
+## Runs
+
+- 2 tasks × 3 conditions × 3 replicates = 18 runs.
+- Each run is a fresh project in the scratchpad, outside this repo, with no session persistence.
+- Flags: `claude -p --safe-mode --disable-slash-commands --strict-mcp-config --model sonnet --effort medium --permission-mode dontAsk` with a fixed tool allowlist.
+- The leak audit records the init event (skills, MCP, plugins), every file opened, and any path outside the project or skill folder.
+
+## Prune rules (drop the larger text unless its median beats the smaller by ≥ 2 points)
+
+- **R1.** SKILL.md Resume section: keep only if median T1(A) − median T1(B) ≥ 2. Otherwise delete the Resume section. Frontmatter, mode table, Save and Auto stay: they are the `/relay` interface and T1 doesn't test them.
+- **R2.** Full PROTOCOL: keep only if median(B) − median(C) ≥ 2 on T1 or T2. Otherwise replace it with C's minimal text.
+- **R3.** A probe that fails in ≥ 3 of a task's 9 runs is a recurring failure. It becomes a test, lint or hook, not new prose.
