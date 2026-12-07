@@ -29,7 +29,7 @@ The harness appends PROTOCOL to the system prompt, standing in for the global CL
 Automated probes:
 - `hidden_tests`: 2 × pass fraction of hidden tests the agent never sees.
 - T1, 1 point each:
-  - `status_in_progress`
+  - `status_consistent` (DONE if format_duration and the CLI exist, otherwise IN PROGRESS)
   - `layout_ok` (relay.handoff_problems is empty)
   - `goal_kept`
   - `unrecorded_cli_recorded`

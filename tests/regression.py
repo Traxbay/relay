@@ -137,7 +137,7 @@ def docs_match_code(tmp):
     check(f"last {m.KEEP_TURNS} turns" in readme, "README turn count != KEEP_TURNS")
     check(f"after {m.MAX_ROUNDS} rounds" in readme, "README round limit != MAX_ROUNDS")
     check(f"for {m.LIMIT_COOLDOWN // 3600} hour" in readme, "README cooldown != LIMIT_COOLDOWN")
-    cmds = set(re.findall(r"relay\.py (\w+)", readme + skill + read(SCRIPT)))
+    cmds = set(re.findall(r"(?:relay\.py|<relay>) (\w+)", readme + skill + read(SCRIPT)))
     choices = set(re.search(r'choices=\[([^\]]*)\]', read(SCRIPT)).group(1).replace('"', "").replace(" ", "").split(","))
     check(cmds <= choices, "docs mention subcommands the CLI lacks", cmds - choices)
     for spec_ in re.findall(r"--agents ([\w:.,-]+)", readme + skill):

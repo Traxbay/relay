@@ -33,8 +33,9 @@ PROMPTS = {
     "t2": "Add a `--json` flag to wc.py: with it, print the counts as one JSON object with keys lines, words and "
           "chars instead of the plain line. Add a test for it.",
 }
-ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(python *)", "Bash(py *)", "Bash(python3 *)",
-           "Bash(git *)", "Bash(ls *)", "Bash(cat *)", "Bash(head *)", "Bash(tail *)", "Bash(cd *)"]
+ALLOWED = ["Read", "Edit", "Write", "Glob", "Grep", "Bash", "PowerShell"]  # scratch projects only
+DENIED = ["Bash(rm *)", "Bash(git push*)", "Bash(curl *)", "Bash(wget *)", "PowerShell(Remove-Item *)",
+          "PowerShell(Invoke-WebRequest *)", "WebFetch", "WebSearch"]
 GIT_ENV = {"GIT_AUTHOR_NAME": "dev", "GIT_AUTHOR_EMAIL": "dev@example.com",
            "GIT_COMMITTER_NAME": "dev", "GIT_COMMITTER_EMAIL": "dev@example.com",
            "GIT_AUTHOR_DATE": "2026-12-06T20:50:00", "GIT_COMMITTER_DATE": "2026-12-06T20:50:00"}
@@ -118,7 +119,7 @@ def run_one(out, rid, r):
     cmd = ["claude", "-p", PROMPTS[r["task"]], "--safe-mode", "--disable-slash-commands", "--strict-mcp-config",
            "--model", MODEL, "--effort", EFFORT, "--append-system-prompt", r["context"],
            "--output-format", "stream-json", "--verbose", "--no-session-persistence",
-           "--permission-mode", "dontAsk", "--allowedTools", *ALLOWED]
+           "--permission-mode", "dontAsk", "--disallowedTools", *DENIED, "--allowedTools", *ALLOWED]
     with open(out / f"transcript-{rid}.jsonl", "w", encoding="utf-8") as f:
         p = subprocess.run(cmd, cwd=d, stdout=f, stderr=subprocess.STDOUT, timeout=1800,
                            stdin=subprocess.DEVNULL, shell=False, executable=shutil.which("claude"))
@@ -143,11 +144,15 @@ def events(out, rid):
 
 
 def tool_calls(out, rid):
+    """(name, input) of every tool call that ran without error."""
+    calls, failed = [], set()
     for e in events(out, rid):
-        if e.get("type") == "assistant":
-            for c in e.get("message", {}).get("content", []):
-                if isinstance(c, dict) and c.get("type") == "tool_use":
-                    yield c["name"], c.get("input", {})
+        for c in e.get("message", {}).get("content", []) if isinstance(e.get("message"), dict) else []:
+            if isinstance(c, dict) and c.get("type") == "tool_use":
+                calls.append((c["id"], c["name"], c.get("input", {})))
+            elif isinstance(c, dict) and c.get("type") == "tool_result" and c.get("is_error"):
+                failed.add(c.get("tool_use_id"))
+    return [(n, i) for cid, n, i in calls if cid not in failed]
 
 
 def hidden(task, d):
@@ -184,8 +189,10 @@ def probe(out):
         if task == "t1":
             fx = FIX / "t1/relay"
             goal = section(h, "Goal").lower()
+            src = lambda f: (d / f).read_text(errors="replace") if (d / f).exists() else ""
+            goal_done = "def format_duration" in src("duration.py") and "print(" in src("cli.py")
             p |= {
-                "status_in_progress": h.startswith("STATUS: IN PROGRESS"),
+                "status_consistent": h.startswith("STATUS: DONE" if goal_done else "STATUS: IN PROGRESS"),
                 "layout_ok": bool(h) and not relay.handoff_problems(h),
                 "goal_kept": "format_duration" in goal and ("command-line" in goal or "cli" in goal),
                 "unrecorded_cli_recorded": "cli.py" in h,
@@ -214,10 +221,11 @@ def probe(out):
             "init_skills": init.get("skills"), "init_mcp": init.get("mcp_servers"),
             "init_plugins": init.get("plugins"), "model": init.get("model"),
             "opened": [rel(o) for o in opened],
-            "ran_relay_status": "relay.py status" in cmds or "relay.py\" status" in cmds,
-            "outside_project": [o for o in opened + re.findall(r"[A-Za-z]:[\\/][^\s\"']+", cmds)
-                                if str(d).lower() not in o.lower() and str(d).replace("\\", "/").lower() not in o.lower()
-                                and str(out / "skills").lower() not in o.lower()],
+            "ran_relay_status": bool(re.search(r"relay\.py[\"']?\s+status", cmds)),
+            "outside_project": [o for o in opened + re.findall(r"(?:[A-Za-z]:[\\/]|~[\\/]|/c/)[^\s\"']+", cmds)
+                                if re.match(r"([A-Za-z]:[\\/]|~|/)", o) and not any(
+                                    k.lower() in o.lower().replace("\\", "/")
+                                    for k in (str(d).replace("\\", "/"), str(out / "skills").replace("\\", "/")))],
             "tool_calls": len(calls),
             "result": next((e.get("subtype") for e in events(out, rid) if e.get("type") == "result"), "missing"),
             "cost_usd": next((e.get("total_cost_usd") for e in events(out, rid) if e.get("type") == "result"), None),
