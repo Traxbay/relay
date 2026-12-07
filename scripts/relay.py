@@ -39,14 +39,11 @@ ROOTS_FILE = HOME / ".relay-roots"  # one folder per line: where projects live o
 SHOW_PROJECTS = 5
 KEEP_TURNS = 5
 
+SECTIONS = ("Goal", "Status", "Next step", "How to verify", "Decisions", "Dead ends", "Gotchas")  # HANDOFF.md layout
 START, END = "<!-- relay:start -->", "<!-- relay:end -->"
 PROTOCOL = f"""{START}
-## Relay: cross-agent handoff (always on)
-A usage or context limit may cut you off at any moment. If that happens, another agent (Claude Code, Codex or OpenCode, on any model) continues this work. In any git project:
-- At the start of a session, if `.relay/HANDOFF.md` exists, read it and `.relay/recent.md`, then check them against `git status` before you work.
-- Whenever you change files, update `.relay/HANDOFF.md` before your turn ends. Create it if it's missing, with this layout: first line `STATUS: IN PROGRESS` (or `STATUS: DONE` once the goal is done and verified), then the sections Goal, Status, Next step (one exact action), How to verify, Decisions (with the reason), Dead ends (do NOT retry), Gotchas. Keep it short. Never replace the overall Goal with your current subtask: list subtasks under Status instead.
-- A turn that changes no files (questions, explanations) doesn't need a handoff update.
-- `.relay/recent.md` and `.relay/log.md` are written automatically by a hook. Don't edit them.
+## Relay
+In git projects keep `.relay/HANDOFF.md` current: first line `STATUS: IN PROGRESS` or `STATUS: DONE`, then the sections Goal, Status, Next step, How to verify, Decisions, Dead ends, Gotchas. Whenever you change files, update it before your turn ends; create it if it's missing. If it exists when you start, read it and reconcile it with git first. Don't edit `.relay/recent.md` or `.relay/log.md`.
 {END}"""
 
 PLUGIN = """// relay: record a handoff snapshot after every OpenCode turn (installed by relay.py)
@@ -191,7 +188,14 @@ def snapshot(tool, cwd=None, payload=None):
         else:  # Codex notify: JSON as the last argument; OpenCode passes --cwd only
             data = json.loads(payload) if payload else {}
         msg = data.get("last-assistant-message") or last_claude_text(data.get("transcript_path"))
-        record(cwd or data.get("cwd") or os.getcwd(), tool, msg)
+        cwd = cwd or data.get("cwd") or os.getcwd()
+        record(cwd, tool, msg)
+        root = git(cwd, "rev-parse", "--show-toplevel")
+        if tool == "claude" and root and not data.get("stop_hook_active"):  # block once, never loop
+            gaps = handoff_gaps(root)
+            if gaps:  # Claude Code Stop hook: sends Claude back to fix the handoff before stopping
+                print(json.dumps({"decision": "block", "reason": "relay: fix .relay/HANDOFF.md before you stop:\n- "
+                                  + "\n- ".join(gaps)}))
     except Exception as e:  # a hook must never break the agent
         print(f"relay snapshot skipped: {e}", file=sys.stderr)
 
@@ -218,6 +222,27 @@ def codex_notify(args):
             result = 1
     snapshot("codex", payload=payload)
     return result
+
+
+def handoff_problems(text):
+    """Ways HANDOFF.md breaks the layout PROTOCOL asks for; empty when it's fine."""
+    problems = [] if re.match(r"STATUS: (IN PROGRESS|DONE)\s*$", text.split("\n", 1)[0]) else [
+        "first line must be STATUS: IN PROGRESS or STATUS: DONE"]
+    return problems + [f"missing section: ## {s}" for s in SECTIONS
+                       if not re.search(rf"^##\s+{re.escape(s)}\b", text, re.M | re.I)]
+
+
+def handoff_gaps(root):
+    """What an existing HANDOFF.md gets wrong: layout problems and uncommitted files it never mentions."""
+    hp = Path(root) / ".relay/HANDOFF.md"
+    if not hp.exists():
+        return []
+    handoff = hp.read_text(errors="replace")
+    raw = ("-c", "core.quotepath=off")  # non-ASCII names as-is, or they could never match the handoff text
+    changed = git(root, *raw, "diff", "--name-only", "HEAD").splitlines() + \
+        git(root, *raw, "ls-files", "--others", "--exclude-standard").splitlines()
+    return handoff_problems(handoff) + [f"changed file not recorded: {f}" for f in dict.fromkeys(changed)
+                                        if not f.startswith(".relay/") and f not in handoff and Path(f).name not in handoff]
 
 
 # ---------- recent projects (shown when Claude Code starts) ----------
@@ -286,7 +311,7 @@ def projects(hook=False):
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
             "additionalContext": text + "\nThe user sees this list. If they pick a project by number or name, "
-                                        "follow the relay skill's Resume steps on that project's path.",
+                                        "work in that project's folder and follow the Relay rules.",
         },
     }))
 
@@ -319,7 +344,7 @@ def link_skill(d, on):
     elif (dest / "SKILL.md").exists() and "name: relay" in (dest / "SKILL.md").read_text():
         shutil.rmtree(dest)  # our own earlier copy: refresh it
     if on and not dest.exists():
-        shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns(".git", ".relay", "__pycache__"))
+        shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns(".git", ".github", ".relay", "__pycache__", "eval"))
 
 
 def codex_notify_assignment(text):
@@ -528,6 +553,19 @@ def selftest():
         assert r.count(SEP) == KEEP_TURNS and "msg 6" in r and "msg 1" not in r, r
         assert ".relay/" in (Path(t) / ".git/info/exclude").read_text()
     assert START not in strip_block("mine\n\n" + PROTOCOL + "\n") and "mine" in strip_block("mine\n" + PROTOCOL)
+    assert all(s in PROTOCOL for s in SECTIONS), "PROTOCOL must name every HANDOFF.md section"
+    good = "STATUS: IN PROGRESS\n" + "".join(f"\n## {s} (note)\nx\n" for s in SECTIONS)
+    assert handoff_problems(good) == [], handoff_problems(good)
+    assert handoff_problems("## Goal\nx") == ["first line must be STATUS: IN PROGRESS or STATUS: DONE"] + [
+        f"missing section: ## {s}" for s in SECTIONS[1:]]
+    with tempfile.TemporaryDirectory() as t:
+        subprocess.run(["git", "init", "-q", t], check=True)
+        for f in ("noted.py", "sneaky.py", "مستند.py"):
+            (Path(t) / f).write_text("x\n")
+        (Path(t) / ".relay").mkdir()
+        assert handoff_gaps(t) == [], "no HANDOFF.md means relay isn't in use: nothing to enforce"
+        (Path(t) / ".relay/HANDOFF.md").write_text(good + "\nTouched noted.py and مستند.py\n")
+        assert handoff_gaps(t) == ["changed file not recorded: sneaky.py"], handoff_gaps(t)
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["git", "init", "-q", t], check=True)
         cfg = Path(t) / "config.toml"

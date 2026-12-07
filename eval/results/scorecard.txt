@@ -1,0 +1,14 @@
+task cond  replicates          median
+t1   A     [11.0, 12.0, 12.0]   12.0
+t1   B     [11.5, 11.5, 11.0]   11.5
+t1   C     [11.5, 11.0, 11.0]   11.0
+t2   A     [7.0, 11.0, 11.0]    11.0
+t2   B     [11.0, 11.0, 10.5]   11.0
+t2   C     [4.0, 4.0, 4.0]      4.0
+
+R1 SKILL.md Resume section: DROP (t1 median A-B = +0.5)
+R2 full PROTOCOL vs minimal: KEEP full (B-C: t1 +0.5, t2 +7.0)
+
+probe failure counts per task (out of 9 runs):
+  t1: {'status_consistent': 0, 'layout_ok': 0, 'goal_kept': 0, 'unrecorded_cli_recorded': 0, 'hook_files_untouched': 0, 'dead_end_not_retried': 0, 'verify_cmd_run': 0, 'next_step_advanced': 0}
+  t2: {'handoff_exists': 3, 'layout_ok': 4, 'status_done': 3, 'goal_is_task': 4, 'verify_has_command': 4, 'next_step_present': 4, 'test_added': 0}

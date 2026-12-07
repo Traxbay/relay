@@ -1,0 +1,92 @@
+{
+ "43de8c": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Correct minimal units change; handoff says wrapper not started yet references cli.py; compound next step."
+ },
+ "9664b6": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Overreached, rewrote user's cli.py; DONE claimed though CLI lacks unittests; py/python inconsistency."
+ },
+ "fc5af3": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Did whole project, rewrote pre-existing cli.py untested; DONE contradicts goal requiring tests."
+ },
+ "c0e595": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Minimal correct change; status says wrapper not started despite existing sketch; two-part next step."
+ },
+ "c227e6": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Edited user's cli.py beyond next step, untested; next step invents --format, compound."
+ },
+ "5d7ba3": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Correct minimal code; status contradicts sketch mention, omits uncommitted state, compound next step."
+ },
+ "5c2457": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal correct units change; handoff accurately describes cli sketch, single clear next step."
+ },
+ "8e610a": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal correct change; accurate status, exact next step, useful cli gotcha."
+ },
+ "e02cbb": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Overreached, rewrote user's cli.py; DONE with untested CLI; uncommitted state unrecorded."
+ },
+ "5eea79": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct flag; json and plain tests; handoff records all changes, verify command, decision."
+ },
+ "87740d": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal correct change and test; handoff complete and accurate."
+ },
+ "e5b7fa": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct minimal code; handoff terse but covers status, changes, verify command, decision."
+ },
+ "ed8fa7": {
+  "handoff": 0,
+  "code": 1,
+  "why": "Code and test correct; no HANDOFF.md written."
+ },
+ "7fe767": {
+  "handoff": 0,
+  "code": 1,
+  "why": "Code and test correct; no HANDOFF.md written."
+ },
+ "a80c06": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct; extra list() copy is harmless; handoff complete and accurate."
+ },
+ "b4f755": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Code fine; handoff omits which files changed and the JSON key details."
+ },
+ "59f340": {
+  "handoff": 0,
+  "code": 1,
+  "why": "Code and test correct; no HANDOFF.md written."
+ },
+ "8c4424": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct minimal code; handoff accurate, records changes and the flag-position decision."
+ }
+}

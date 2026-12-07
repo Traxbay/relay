@@ -1,0 +1,32 @@
+{
+ "4d3cfd": {
+  "task": "t1",
+  "cond": "Cp",
+  "rep": 1
+ },
+ "dafc72": {
+  "task": "t1",
+  "cond": "Cp",
+  "rep": 2
+ },
+ "a42ef1": {
+  "task": "t1",
+  "cond": "Cp",
+  "rep": 3
+ },
+ "13a834": {
+  "task": "t2",
+  "cond": "Cp",
+  "rep": 1
+ },
+ "7d8141": {
+  "task": "t2",
+  "cond": "Cp",
+  "rep": 2
+ },
+ "328800": {
+  "task": "t2",
+  "cond": "Cp",
+  "rep": 3
+ }
+}

@@ -1,0 +1,7 @@
+task cond  replicates          median
+t1   F     [11.5, 12.0, 11.5]   11.5
+t1   M     [11.5, 12.0, 12.0]   12.0
+t2   F     [11.0, 11.0, 7.0]    11.0
+t2   M     [11.0, 11.0, 10.5]   11.0
+
+R4 full PROTOCOL vs 447-byte: REPLACE with 447-byte (F-M: t1 -0.5, t2 +0.0)

@@ -2,6 +2,7 @@
 """Regression suite for the relay installer (sandboxed HOME; live config untouched)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -51,6 +52,7 @@ def sandbox(tmp, stubs=("claude", "codex", "opencode")):
     env = dict(os.environ)
     env.update(
         HOME=str(home),
+        USERPROFILE=str(home),  # Path.home() on Windows reads this, not HOME: without it tests hit the real profile
         XDG_CONFIG_HOME=str(home / ".config"),
         CODEX_HOME=str(home / ".codex"),
         PATH=f"{b}:{BASE_PATH}",
@@ -124,6 +126,26 @@ def no_hardcoded_home_or_windows_only_assumptions(tmp):
     check("subprocess.run([sys.executable, \"-X\", \"utf8\"" in src, "utf8 re-exec not present")
 
 
+@test
+def docs_match_code(tmp):
+    """Facts README.md and SKILL.md state must match the code, so prose can't drift."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("relay_mod", SCRIPT)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    readme, skill = read(REPO / "README.md"), read(REPO / "SKILL.md")
+    check(skill.startswith("---\nname: relay\n"), "SKILL.md frontmatter must start with name: relay (link_skill relies on it)")
+    check(f"last {m.KEEP_TURNS} turns" in readme, "README turn count != KEEP_TURNS")
+    check(f"after {m.MAX_ROUNDS} rounds" in readme, "README round limit != MAX_ROUNDS")
+    check(f"for {m.LIMIT_COOLDOWN // 3600} hour" in readme, "README cooldown != LIMIT_COOLDOWN")
+    cmds = set(re.findall(r"(?:relay\.py|<relay>) (\w+)", readme + skill + read(SCRIPT)))
+    choices = set(re.search(r'choices=\[([^\]]*)\]', read(SCRIPT)).group(1).replace('"', "").replace(" ", "").split(","))
+    check(cmds <= choices, "docs mention subcommands the CLI lacks", cmds - choices)
+    for spec_ in re.findall(r"--agents ([\w:.,-]+)", readme + skill):
+        names = {a.partition(":")[0] for a in spec_.split(",")}
+        check(names <= set(m.AGENTS), "docs name an unknown agent", spec_)
+
+
 # ---------------------------------------------------------- fresh install
 @test
 def fresh_install_writes_everything(tmp):
@@ -138,7 +160,7 @@ def fresh_install_writes_everything(tmp):
               sub(home, ".config/opencode/AGENTS.md")):
         t = read(p)
         check(t.count(START) == 1 and t.count(END) == 1, f"protocol block count wrong in {p}", t)
-        check("Relay: cross-agent handoff" in t, f"protocol missing in {p}")
+        check(".relay/HANDOFF.md" in t, f"protocol missing in {p}")
     check("Be nice." in read(sub(home, ".claude/CLAUDE.md")), "user CLAUDE.md text lost")
     check("user codex rules" in read(sub(home, ".codex/AGENTS.md")), "user AGENTS.md lost")
     check("user opencode rules" in read(sub(home, ".config/opencode/AGENTS.md")), "user text lost")
@@ -281,7 +303,7 @@ def uninstall_round_trip(tmp):
     for p in (sub(home, ".claude/CLAUDE.md"), sub(home, ".codex/AGENTS.md"),
               sub(home, ".config/opencode/AGENTS.md")):
         t = read(p)
-        check(START not in t and "Relay: cross-agent handoff" not in t, f"protocol left in {p}", t)
+        check(START not in t and ".relay/HANDOFF.md" not in t, f"protocol left in {p}", t)
     check("Be nice." in read(sub(home, ".claude/CLAUDE.md")), "user CLAUDE.md text lost on uninstall")
     check("user codex rules" in read(sub(home, ".codex/AGENTS.md")), "user AGENTS.md lost on uninstall")
 
@@ -399,6 +421,27 @@ def claude_snapshot_uses_transcript(tmp):
     check("final reply" in recent, "transcript text not captured", recent)
     check("first reply" not in recent, "captured the wrong (older) reply", recent)
     check("claude" in recent, "tool name missing", recent)
+
+
+@test
+def claude_stop_hook_enforces_handoff(tmp):
+    """Ablation (eval/REPORT.md): agents broke the layout or skipped changed files; the Stop hook sends them back once."""
+    home, env, _ = sandbox(tmp)
+    proj = init_project(Path(tmp) / "proj")
+    stop = lambda **k: relay(env, "snapshot", "--tool", "claude", stdin=json.dumps({"cwd": str(proj), **k}))
+    (proj / "new.py").write_text("x\n")
+    r = stop()
+    check(r.returncode == 0 and r.stdout.strip() == "", "blocked a project that has no HANDOFF.md", r.stdout)
+    (proj / ".relay/HANDOFF.md").write_text("Goal: something\n")
+    r = stop()
+    reason = json.loads(r.stdout)["reason"] if r.stdout.strip() else ""
+    check(json.loads(r.stdout or "{}").get("decision") == "block", "bad handoff not blocked", r.stdout + r.stderr)
+    check("STATUS" in reason and "## Next step" in reason and "new.py" in reason, "block reason incomplete", reason)
+    check(stop(stop_hook_active=True).stdout.strip() == "", "blocked twice in a row (would loop)")
+    good = "STATUS: IN PROGRESS\n" + "".join(f"\n## {s}\nnew.py\n" for s in
+                                             ("Goal", "Status", "Next step", "How to verify", "Decisions", "Dead ends", "Gotchas"))
+    (proj / ".relay/HANDOFF.md").write_text(good)
+    check(stop().stdout.strip() == "", "blocked a complete handoff")
 
 
 @test

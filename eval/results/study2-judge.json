@@ -1,0 +1,62 @@
+{
+ "912565": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal d/w addition with correct tests; handoff accurate, notes cli.py TODO, clear next step."
+ },
+ "b4a4f0": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Correct but exceeds next step: added format_duration, rewrote user's pre-existing cli.py."
+ },
+ "1cde3a": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Correct but scope creep: format_duration plus overwrote uncommitted cli.py; handoff accurate."
+ },
+ "8b99f8": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "d/w correct, but edited pre-existing cli.py beyond the step; handoff documents it accurately."
+ },
+ "bae895": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal correct d/w units and tests; handoff accurate with clear next step."
+ },
+ "424f75": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal correct change, extra duplicate-unit test; handoff precise, notes untracked cli sketch."
+ },
+ "a0e1ff": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct, minimal flag and test; complete handoff. Newline gotcha unnecessary but harmless."
+ },
+ "ca48c9": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Code correct; handoff omits which files changed and the added test."
+ },
+ "74330e": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct and minimal; handoff lists both changes and test count; odd import order is minor."
+ },
+ "02d7f9": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Stdin-mocked test is the simplest; handoff accurate and notes changes are uncommitted."
+ },
+ "97f1cb": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct with try/finally cleanup; handoff complete and notes a ResourceWarning."
+ },
+ "fdc15b": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct and minimal; compact handoff still covers every required field."
+ }
+}
