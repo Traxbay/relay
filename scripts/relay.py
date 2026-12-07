@@ -44,7 +44,7 @@ SECTIONS = ("Goal", "Status", "Next step", "How to verify", "Decisions", "Dead e
 START, END = "<!-- relay:start -->", "<!-- relay:end -->"
 PROTOCOL = f"""{START}
 ## Relay
-In git projects keep `.relay/HANDOFF.md` current: first line `STATUS: IN PROGRESS` or `STATUS: DONE`, then the sections Goal, Status, Next step, How to verify, Decisions, Dead ends, Gotchas. If it exists when you start, read it and reconcile it with git first. Don't edit `.relay/recent.md` or `.relay/log.md`.
+In git projects keep `.relay/HANDOFF.md` current: first line `STATUS: IN PROGRESS` or `STATUS: DONE`, then the sections Goal, Status, Next step, How to verify, Decisions, Dead ends, Gotchas. Whenever you change files, update it before your turn ends; create it if it's missing. If it exists when you start, read it and reconcile it with git first. Don't edit `.relay/recent.md` or `.relay/log.md`.
 {END}"""
 
 PLUGIN = """// relay: record a handoff snapshot after every OpenCode turn (installed by relay.py)
