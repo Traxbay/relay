@@ -160,7 +160,7 @@ def fresh_install_writes_everything(tmp):
               sub(home, ".config/opencode/AGENTS.md")):
         t = read(p)
         check(t.count(START) == 1 and t.count(END) == 1, f"protocol block count wrong in {p}", t)
-        check("Relay: cross-agent handoff" in t, f"protocol missing in {p}")
+        check(".relay/HANDOFF.md" in t, f"protocol missing in {p}")
     check("Be nice." in read(sub(home, ".claude/CLAUDE.md")), "user CLAUDE.md text lost")
     check("user codex rules" in read(sub(home, ".codex/AGENTS.md")), "user AGENTS.md lost")
     check("user opencode rules" in read(sub(home, ".config/opencode/AGENTS.md")), "user text lost")
@@ -303,7 +303,7 @@ def uninstall_round_trip(tmp):
     for p in (sub(home, ".claude/CLAUDE.md"), sub(home, ".codex/AGENTS.md"),
               sub(home, ".config/opencode/AGENTS.md")):
         t = read(p)
-        check(START not in t and "Relay: cross-agent handoff" not in t, f"protocol left in {p}", t)
+        check(START not in t and ".relay/HANDOFF.md" not in t, f"protocol left in {p}", t)
     check("Be nice." in read(sub(home, ".claude/CLAUDE.md")), "user CLAUDE.md text lost on uninstall")
     check("user codex rules" in read(sub(home, ".codex/AGENTS.md")), "user AGENTS.md lost on uninstall")
 
