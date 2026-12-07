@@ -62,3 +62,4 @@ Max: T1 = 12, T2 = 10.
 - **R1.** SKILL.md Resume section: keep only if median T1(A) − median T1(B) ≥ 2. Otherwise delete the Resume section. Frontmatter, mode table, Save and Auto stay: they are the `/relay` interface and T1 doesn't test them.
 - **R2.** Full PROTOCOL: keep only if median(B) − median(C) ≥ 2 on T1 or T2. Otherwise replace it with C's minimal text.
 - **R3.** A probe that fails in ≥ 3 of a task's 9 runs is a recurring failure. It becomes a test, lint or hook, not new prose.
+5. The judge is `claude -p --model opus` (no tools, safe mode, prompt on stdin), not codex. Codex returned 401 Unauthorized because it isn't signed in on this machine. This was decided after the scored runs started but before any result was seen. `RELAY_EVAL_JUDGE=codex harness.py judge` re-runs the judge with codex. The judge is still a different model from the Sonnet agents and is still blinded, but it is the same model family.

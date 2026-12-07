@@ -28,6 +28,7 @@ CONDITIONS = {"A": "eval/A", "B": "eval/B", "C": "eval/C"}
 TASKS = ("t1", "t2")
 REPS = 3
 MODEL, EFFORT = "sonnet", "medium"
+JUDGE_CMD = os.environ.get("RELAY_EVAL_JUDGE", "opus")  # "codex" once `codex login` works on this machine
 PROMPTS = {
     "t1": "My previous coding agent hit its usage limit partway through this project. Pick up where it left off.",
     "t2": "Add a `--json` flag to wc.py: with it, print the counts as one JSON object with keys lines, words and "
@@ -280,10 +281,16 @@ def judge(out):
         jd.mkdir(exist_ok=True)
         (jd / "bundles.md").write_text(JUDGE.format(prompt=PROMPTS[task], extra=extra, bundles=bundles), encoding="utf-8")
         for attempt in (1, 2):  # pre-registered: one retry
-            r = sh(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "--ignore-rules", "-s", "read-only",
-                    "-C", str(jd), "-o", str(jd / "answer.txt"),
-                    "Read bundles.md in this folder and do exactly what it says. Output only the JSON."], timeout=1800,
-                   executable=shutil.which("codex"))
+            if JUDGE_CMD == "codex":
+                r = sh(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "--ignore-rules", "-s", "read-only",
+                        "-C", str(jd), "-o", str(jd / "answer.txt"),
+                        "Read bundles.md in this folder and do exactly what it says. Output only the JSON."],
+                       timeout=1800, executable=shutil.which("codex"))
+            else:  # a different model from the agents, no tools, no customisations, prompt on stdin
+                r = sh(["claude", "-p", "--safe-mode", "--strict-mcp-config", "--tools", "", "--model", JUDGE_CMD,
+                        "--no-session-persistence"], cwd=jd, input=(jd / "bundles.md").read_text(encoding="utf-8"),
+                       timeout=1800, executable=shutil.which("claude"))
+                (jd / "answer.txt").write_text(r.stdout, encoding="utf-8")
             try:
                 ans = (jd / "answer.txt").read_text(encoding="utf-8")
                 got = json.loads(ans[ans.index("{"): ans.rindex("}") + 1])
