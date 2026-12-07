@@ -24,7 +24,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 FIX = HERE / "fixtures"
-CONDITIONS = {"A": "eval/A", "B": "eval/B", "C": "eval/C"}
+CONDITIONS = dict(c.split("=") for c in os.environ["RELAY_EVAL_CONDITIONS"].split(",")) \
+    if os.environ.get("RELAY_EVAL_CONDITIONS") else {"A": "eval/A", "B": "eval/B", "C": "eval/C"}
 TASKS = ("t1", "t2")
 REPS = 3
 MODEL, EFFORT = "sonnet", "medium"

@@ -242,8 +242,9 @@ def handoff_gaps(root):
     if not hp.exists():
         return []
     handoff = hp.read_text(errors="replace")
-    changed = git(root, "diff", "--name-only", "HEAD").splitlines() + \
-        git(root, "ls-files", "--others", "--exclude-standard").splitlines()
+    raw = ("-c", "core.quotepath=off")  # non-ASCII names as-is, or they could never match the handoff text
+    changed = git(root, *raw, "diff", "--name-only", "HEAD").splitlines() + \
+        git(root, *raw, "ls-files", "--others", "--exclude-standard").splitlines()
     return handoff_problems(handoff) + [f"changed file not recorded: {f}" for f in dict.fromkeys(changed)
                                         if not f.startswith(".relay/") and f not in handoff and Path(f).name not in handoff]
 
@@ -563,11 +564,11 @@ def selftest():
         f"missing section: ## {s}" for s in SECTIONS[1:]]
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["git", "init", "-q", t], check=True)
-        for f in ("noted.py", "sneaky.py"):
+        for f in ("noted.py", "sneaky.py", "مستند.py"):
             (Path(t) / f).write_text("x\n")
         (Path(t) / ".relay").mkdir()
         assert handoff_gaps(t) == [], "no HANDOFF.md means relay isn't in use: nothing to enforce"
-        (Path(t) / ".relay/HANDOFF.md").write_text(good + "\nTouched noted.py\n")
+        (Path(t) / ".relay/HANDOFF.md").write_text(good + "\nTouched noted.py and مستند.py\n")
         assert handoff_gaps(t) == ["changed file not recorded: sneaky.py"], handoff_gaps(t)
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["git", "init", "-q", t], check=True)
