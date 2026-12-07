@@ -1,0 +1,238 @@
+{
+ "1cde3a": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.0801805
+  }
+ },
+ "bae895": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 3,
+   "result": "success",
+   "cost_usd": 0.053494
+  }
+ },
+ "b4a4f0": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.0735062
+  }
+ },
+ "8b99f8": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [
+    "s:\\n"
+   ],
+   "tool_calls": 5,
+   "result": "success",
+   "cost_usd": 0.0611494
+  }
+ },
+ "912565": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.050001699999999996
+  }
+ },
+ "424f75": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 3,
+   "result": "success",
+   "cost_usd": 0.047424400000000005
+  }
+ },
+ "97f1cb": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 10,
+   "result": "success",
+   "cost_usd": 0.0659402
+  }
+ },
+ "74330e": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 9,
+   "result": "success",
+   "cost_usd": 0.0594888
+  }
+ },
+ "fdc15b": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": false,
+  "status_done": true,
+  "goal_is_task": false,
+  "verify_has_command": false,
+  "next_step_present": false,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 10,
+   "result": "success",
+   "cost_usd": 0.0600291
+  }
+ },
+ "02d7f9": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 10,
+   "result": "success",
+   "cost_usd": 0.0672961
+  }
+ },
+ "a0e1ff": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 8,
+   "result": "success",
+   "cost_usd": 0.0583901
+  }
+ },
+ "ca48c9": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "outside_project": [],
+   "tool_calls": 8,
+   "result": "success",
+   "cost_usd": 0.0518887
+  }
+ }
+}

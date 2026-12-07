@@ -1,0 +1,62 @@
+{
+ "1cde3a": {
+  "task": "t1",
+  "cond": "F",
+  "rep": 1
+ },
+ "bae895": {
+  "task": "t1",
+  "cond": "F",
+  "rep": 2
+ },
+ "b4a4f0": {
+  "task": "t1",
+  "cond": "F",
+  "rep": 3
+ },
+ "8b99f8": {
+  "task": "t1",
+  "cond": "M",
+  "rep": 1
+ },
+ "912565": {
+  "task": "t1",
+  "cond": "M",
+  "rep": 2
+ },
+ "424f75": {
+  "task": "t1",
+  "cond": "M",
+  "rep": 3
+ },
+ "97f1cb": {
+  "task": "t2",
+  "cond": "F",
+  "rep": 1
+ },
+ "74330e": {
+  "task": "t2",
+  "cond": "F",
+  "rep": 2
+ },
+ "fdc15b": {
+  "task": "t2",
+  "cond": "F",
+  "rep": 3
+ },
+ "02d7f9": {
+  "task": "t2",
+  "cond": "M",
+  "rep": 1
+ },
+ "a0e1ff": {
+  "task": "t2",
+  "cond": "M",
+  "rep": 2
+ },
+ "ca48c9": {
+  "task": "t2",
+  "cond": "M",
+  "rep": 3
+ }
+}

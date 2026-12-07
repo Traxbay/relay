@@ -42,12 +42,8 @@ KEEP_TURNS = 5
 SECTIONS = ("Goal", "Status", "Next step", "How to verify", "Decisions", "Dead ends", "Gotchas")  # HANDOFF.md layout
 START, END = "<!-- relay:start -->", "<!-- relay:end -->"
 PROTOCOL = f"""{START}
-## Relay: cross-agent handoff (always on)
-A usage or context limit may cut you off at any moment. If that happens, another agent (Claude Code, Codex or OpenCode, on any model) continues this work. In any git project:
-- At the start of a session, if `.relay/HANDOFF.md` exists, read it and `.relay/recent.md`, then check them against `git status` before you work.
-- Whenever you change files, update `.relay/HANDOFF.md` before your turn ends. Create it if it's missing, with this layout: first line `STATUS: IN PROGRESS` (or `STATUS: DONE` once the goal is done and verified), then the sections Goal, Status, Next step (one exact action), How to verify, Decisions (with the reason), Dead ends (do NOT retry), Gotchas. Keep it short. Never replace the overall Goal with your current subtask: list subtasks under Status instead.
-- A turn that changes no files (questions, explanations) doesn't need a handoff update.
-- `.relay/recent.md` and `.relay/log.md` are written automatically by a hook. Don't edit them.
+## Relay
+In git projects keep `.relay/HANDOFF.md` current: first line `STATUS: IN PROGRESS` or `STATUS: DONE`, then the sections Goal, Status, Next step, How to verify, Decisions, Dead ends, Gotchas. Whenever you change files, update it before your turn ends; create it if it's missing. If it exists when you start, read it and reconcile it with git first. Don't edit `.relay/recent.md` or `.relay/log.md`.
 {END}"""
 
 PLUGIN = """// relay: record a handoff snapshot after every OpenCode turn (installed by relay.py)
