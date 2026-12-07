@@ -52,6 +52,7 @@ def sandbox(tmp, stubs=("claude", "codex", "opencode")):
     env = dict(os.environ)
     env.update(
         HOME=str(home),
+        USERPROFILE=str(home),  # Path.home() on Windows reads this, not HOME: without it tests hit the real profile
         XDG_CONFIG_HOME=str(home / ".config"),
         CODEX_HOME=str(home / ".codex"),
         PATH=f"{b}:{BASE_PATH}",
