@@ -333,6 +333,11 @@ def score(out):
     print("task cond  replicates          median")
     for task, c, totals, m in table:
         print(f"{task}   {c}     {str(totals):20s} {m}")
+    if set(CONDITIONS) == {"F", "M"}:  # second study (PREREG amendment 9)
+        keep = any(med[(t, "F")] - med[(t, "M")] >= 2 for t in TASKS)
+        print(f"\nR4 full PROTOCOL vs 447-byte: {'KEEP full' if keep else 'REPLACE with 447-byte'} "
+              f"(F-M: t1 {med[('t1', 'F')] - med[('t1', 'M')]:+}, t2 {med[('t2', 'F')] - med[('t2', 'M')]:+})")
+        return
     keep_skill = med[("t1", "A")] - med[("t1", "B")] >= 2
     keep_protocol = any(med[(t, "B")] - med[(t, "C")] >= 2 for t in TASKS)
     print(f"\nR1 SKILL.md Resume section: {'KEEP' if keep_skill else 'DROP'} "

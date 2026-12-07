@@ -73,3 +73,15 @@ Max: T1 = 12, T2 = 10.
 6. Measurement fix after judging: one T1 agent committed its own work, and the judge bundle diffed against `HEAD`, so the judge saw an empty diff for that run. Bundles and `changed_files` now diff against the fixture's root commit, and all 18 runs are re-judged with a fresh shuffle. Only this pass is scored. Two earlier passes on the buggy bundles are kept as `judge-pass1.json` and `judge-pass2-nofix.json`. The second was an accidental rerun on identical inputs, so it measures judge noise. Both gave the same R1/R2 decisions.
 7. Arithmetic correction: the T2 maximum is 11 (2 hidden + 7 probes + 2 judge), not 10. The rules compare medians, so this changes nothing.
 8. Exploratory, decided after the scored results; it changes no R1–R3 decision. `eval/Cp` is C plus one sentence from the full PROTOCOL's idea: "Whenever you change files, update it before your turn ends; create it if it's missing." It runs 3 replicates each on T1 and T2, probes only (no judge, so its scores are not comparable to the judged pool). It asks whether that trigger alone explains B's +7 on T2. Report its probe-only medians next to A/B/C's probe-only medians. If C′ matches B on T2, the R2 wording becomes "the update trigger earned its place", not "all 1,048 bytes did". No text change follows from this without another pre-registered run.
+
+## Study 2: full PROTOCOL vs 447-byte PROTOCOL (registered before any run, at the user's request)
+
+The exploratory C′ (amendment 8) suggested one sentence explains PROTOCOL's value. This study tests shrinking it, judged and replicated.
+
+- **Conditions** (commits differ only in the `PROTOCOL` string; `git diff --stat eval2/F eval2/M`):
+  - **F** `eval2/F`: the product as on `text-audit` (full 1,048-byte PROTOCOL, current short SKILL.md).
+  - **M** `eval2/M`: the same, with PROTOCOL replaced by the 447-byte C′ text, byte-identical to `eval/Cp`.
+- **Context:** the current SKILL.md body is invoked on T1 and listed on T2 in both conditions, as the harness does for any skill with a body. Hooks are off in the eval (safe mode), so the Stop-hook gate is not part of either condition. This measures text alone.
+- **Tasks, probes, judge, flags:** as in study 1 (T1, T2; same probes; blinded Opus judge, one retry; Sonnet agents, medium effort). It uses fresh run folders and fresh replicates: 2 tasks × 2 conditions × 3 = 12 runs. The judge pool per task is these 6 runs only.
+- **Rule R4** (drop the larger text unless it wins by ≥ 2): keep the full PROTOCOL only if median(F) − median(M) ≥ 2 on T1 or T2. Otherwise replace PROTOCOL in `scripts/relay.py` with the M text.
+- **Secondary, reported but not decisive:** per-probe failure counts for F and M, especially `goal_kept` and `hook_files_untouched`. Those cover the two full-PROTOCOL rules that M drops or shortens.
