@@ -62,4 +62,11 @@ Max: T1 = 12, T2 = 10.
 - **R1.** SKILL.md Resume section: keep only if median T1(A) − median T1(B) ≥ 2. Otherwise delete the Resume section. Frontmatter, mode table, Save and Auto stay: they are the `/relay` interface and T1 doesn't test them.
 - **R2.** Full PROTOCOL: keep only if median(B) − median(C) ≥ 2 on T1 or T2. Otherwise replace it with C's minimal text.
 - **R3.** A probe that fails in ≥ 3 of a task's 9 runs is a recurring failure. It becomes a test, lint or hook, not new prose.
+
+## Amendments after the pilot (made before any scored run; pilot runs are discarded)
+
+1. Agents could not run Bash: `dontAsk` with a narrow allowlist denied compound `cd … && python …` calls. Bash and PowerShell are now allowed inside the scratch projects. Deletes, pushes and network calls are denied.
+2. The probes now count a tool call only if it ran without error.
+3. `status_in_progress` is replaced by `status_consistent`. A pilot agent legitimately finished the whole goal, and STATUS: DONE was then correct.
+4. SKILL.md (condition A) was ambiguous: the pilot agent ran `relay.py status` from the skill folder instead of the project. Step 1 now passes the project folder explicitly. This is a bug fix found by the pilot and no tuning was done on scores; A remains "the current skill". (Amendments 1–4 were committed in e174ba4 as intended, but an editing slip dropped their text from this file. It was restored in the next commit.)
 5. The judge is `claude -p --model opus` (no tools, safe mode, prompt on stdin), not codex. Codex returned 401 Unauthorized because it isn't signed in on this machine. This was decided after the scored runs started but before any result was seen. `RELAY_EVAL_JUDGE=codex harness.py judge` re-runs the judge with codex. The judge is still a different model from the Sonnet agents and is still blinded, but it is the same model family.
