@@ -189,7 +189,8 @@ def fresh_install_writes_everything(tmp):
 
     # opencode plugin + command
     plugin = read(sub(home, ".config/opencode/plugins/relay.js"))
-    check(str(SCRIPT) in plugin and PY in plugin, "plugin lacks absolute python/script paths", plugin)
+    # the plugin holds JS string literals (json.dumps), so non-ASCII and Windows paths appear escaped
+    check(json.dumps(str(SCRIPT)) in plugin and json.dumps(PY) in plugin, "plugin lacks absolute python/script paths", plugin)
     cmd_path = sub(home, ".config/opencode/commands/relay.md")
     cmd = read(cmd_path)
     check("__SKILL__" not in cmd, "command still has placeholder", cmd)
