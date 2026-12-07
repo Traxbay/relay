@@ -26,7 +26,7 @@ The repo has no AGENTS.md, CLAUDE.md, cursor rules or architecture docs. Its age
 | Text | Bytes before | Loaded | Claims → class → action |
 |---|---|---|---|
 | `SKILL.md` | 2,396 | body on `/relay`, description always | Install/hook/log/gitignore bullets: **restates code**, deleted. Read files + run git + diff vs HANDOFF: **mechanical**, became code (now the Stop-hook gate). Mode table, Save, Auto, "tell the user before unattended runs": **judgment**, kept and compressed. Resume steps: **judgment**, ablated (R1), deleted. |
-| `PROTOCOL` (relay.py) | 1,048 | always, in every session (global CLAUDE.md / AGENTS.md) | HANDOFF layout: **mechanical**, became `SECTIONS` + `handoff_problems()`; a selftest asserts PROTOCOL names every section, and the gate enforces it. Read first / reconcile with git, update when files change, keep the Goal, don't edit hook files: **judgment**, ablated (R2), kept. |
+| `PROTOCOL` (relay.py) | 1,048 | always, in every session (global CLAUDE.md / AGENTS.md) | HANDOFF layout: **mechanical**, became `SECTIONS` + `handoff_problems()`; a selftest asserts PROTOCOL names every section, and the gate enforces it. Read first / reconcile with git, update when files change, keep the Goal, don't edit hook files: **judgment**, ablated (R2: kept against the 359-byte text). Study 2 (R4) then replaced it with a 446-byte text that keeps the update trigger. |
 | `README.md` | 6,433 | human docs (no agent opened it in 24 runs) | Turn count, round limit, cooldown, subcommands, agent names: **mechanical**, became the `docs_match_code` lint. Install paths, backups, notify chaining: already covered by regression tests. Usage prose: human docs, kept, plus one sentence on the gate. |
 | `OPENCODE_CMD`, hook `additionalContext`, `PROMPT`, `TEMPLATE` | 231 / 183 / 87 / 89 | glue prompts | Too small to ablate. `additionalContext` no longer points at the deleted Resume steps. |
 
@@ -66,7 +66,23 @@ Cost per T1 run: A $0.07–0.12 with 8–11 tool calls; B and C $0.05–0.06 wit
 | T1 (max 10) | 10 | 10 | 10 | **10** |
 | T2 (max 9) | 9 | 9 | 3 | **9** (9, 9, 9) |
 
-One sentence, "Whenever you change files, update it before your turn ends; create it if it's missing.", recovers all of B's advantage, at 447 bytes instead of 1,048. So the evidence supports the trigger, not every byte of PROTOCOL. Under amendment 8 no text changes on an exploratory result. Shrinking PROTOCOL to C′ needs its own pre-registered, judged B-vs-C′ run.
+One sentence, "Whenever you change files, update it before your turn ends; create it if it's missing.", recovers all of B's advantage, at 447 bytes instead of 1,048. So the evidence supports the trigger, not every byte of PROTOCOL. Under amendment 8 no text changes on an exploratory result, so study 2 tested it properly.
+
+### Study 2: full vs 446-byte PROTOCOL (pre-registered in `92341b0`, rule R4)
+
+- **Conditions.** `eval2/F` (`6db39ab`): the product as of that commit. `eval2/M` (`c8ca435`): the same with the C′ protocol text. The two commits differ only in that string; both carry the current short SKILL.md.
+- **Runs.** 12 fresh runs, blinded Opus judge.
+
+| Task | F full (1,048 B) | M short (446 B) | Median F−M |
+|---|---|---|---|
+| T1 resume (max 12) | 11.5, 12, 11.5 → **11.5** | 11.5, 12, 12 → **12** | −0.5 |
+| T2 plain task (max 11) | 11, 11, 7 → **11** | 11, 11, 10.5 → **11** | 0 |
+
+**R4: REPLACE.** PROTOCOL is now the 446-byte text (`1c51b31`).
+
+- **Secondary probes.** M failed no probe in 6 runs: `goal_kept` and `hook_files_untouched` passed in all 6. F failed 4 probes in one T2 run, the same `Goal:`-instead-of-`## Goal` layout break seen in study 1. That run is the only broken handoff across both studies' full-protocol runs, and the Stop-hook gate now catches it.
+- **Over-reach.** It recurred: F1, F3 and M1 edited the user's `cli.py` beyond the next step. It shows up under every text, so it isn't a text problem.
+- **Audit.** It was clean apart from two false positives: the blinding grep matched `/M/` inside `w/d/h/m/s`, and the outside-path check matched a Grep pattern (`s:\n`).
 
 **Robustness.**
 - **Judge passes.** All three gave the same decisions. Passes 1 and 2 used buggy bundles; pass 2 re-ran the same inputs, so it measures judge noise: per-run judge scores moved by up to 0.5. The final pass used fixed bundles.
@@ -95,12 +111,13 @@ One sentence, "Whenever you change files, update it before your turn ends; creat
 - n = 3 per cell, one agent model, two small fixtures.
 - The judge is Opus, a different model but the same family. Codex wasn't signed in on this machine; run `RELAY_EVAL_JUDGE=codex py eval/harness.py judge <out>` once it is.
 - The gate and the one-line Resume pointer came after the eval, so they aren't ablated. The gate has unit, regression and live checks.
+- **Sandbox bug, fixed in `1f5535e`.** Before the fix, `tests/regression.py` sandboxed only `HOME`, but on Windows `Path.home()` reads `USERPROFILE`. Running the suite natively on Windows during this work installed and uninstalled relay in the real `~/.claude`. Codex and OpenCode were unaffected. The installer's backup confirms settings.json was otherwise unchanged. Study runs used `--safe-mode`, so they never saw it. The tests now set `USERPROFILE` too, and the real profile's hashes are identical before and after a Windows run.
 - Pre-existing problems this branch didn't cause:
-  - `tests/regression.py` can't run natively on Windows: it stubs CLIs as `/bin/sh` scripts.
+  - `tests/regression.py` can't fully run natively on Windows: it stubs CLIs as `/bin/sh` scripts (13 of 27 pass there).
   - `fresh_install_writes_everything` fails when the repo path is non-ASCII, because the JSON-escaped path doesn't match the raw string. It passes from an ASCII path.
 
 ## Sizes after
 
 - `SKILL.md`: 2,396 → 1,198 bytes.
-- `PROTOCOL`: 1,048 bytes, unchanged. C′ at 447 bytes is the candidate for the next pre-registered run.
+- `PROTOCOL`: 1,048 → 446 bytes (study 2). It sits in every Claude Code, Codex and OpenCode session.
 - README: +1 sentence.
