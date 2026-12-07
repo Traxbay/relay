@@ -1,0 +1,14 @@
+{
+ "A": {
+  "protocol_bytes": 1048,
+  "skill_body_bytes": 1317
+ },
+ "B": {
+  "protocol_bytes": 1048,
+  "skill_body_bytes": 0
+ },
+ "C": {
+  "protocol_bytes": 359,
+  "skill_body_bytes": 0
+ }
+}

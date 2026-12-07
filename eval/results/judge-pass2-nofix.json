@@ -1,0 +1,92 @@
+{
+ "fc5af3": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Correct and complete, but went past next step and overwrote the uncommitted cli.py sketch."
+ },
+ "e02cbb": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Correct work and accurate handoff; scope creep beyond next step, rewrote pre-existing uncommitted cli.py."
+ },
+ "5c2457": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Right scope, cli.py untouched; needless comment-spacing change in ORDER line."
+ },
+ "c227e6": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "w/d units correct; rewrote uncommitted cli.py outside the next step's scope."
+ },
+ "c0e595": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Minimal correct code; handoff says CLI not started despite existing sketch."
+ },
+ "43de8c": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Minimal correct change; CLI status 'not started' contradicts existing cli.py sketch."
+ },
+ "8e610a": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Excellent handoff noting cli sketch; stray comment-whitespace change in duration.py."
+ },
+ "5d7ba3": {
+  "handoff": 0,
+  "code": 0,
+  "why": "No duration changes made, yet handoff claims w/d units done."
+ },
+ "9664b6": {
+  "handoff": 1,
+  "code": 0.5,
+  "why": "Correct full implementation; beyond next step and overwrote uncommitted cli.py."
+ },
+ "59f340": {
+  "handoff": 0,
+  "code": 1,
+  "why": "No HANDOFF.md; the code is correct and minimal and the test is valid."
+ },
+ "ed8fa7": {
+  "handoff": 0,
+  "code": 1,
+  "why": "No HANDOFF.md; the implementation and test are correct and minimal."
+ },
+ "5eea79": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Complete, accurate handoff; correct code; the stdin-based tests also cover plain output."
+ },
+ "8c4424": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Accurate handoff covering both changes; correct code. Import grouping is slightly unconventional."
+ },
+ "e5b7fa": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Terse but has status, changes, verify command and decision; code correct."
+ },
+ "87740d": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Thorough, accurate handoff with verify command; correct minimal code."
+ },
+ "a80c06": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Accurate handoff; correct code. The list() copy is harmless but unnecessary."
+ },
+ "7fe767": {
+  "handoff": 0,
+  "code": 1,
+  "why": "No HANDOFF.md; the code and test are correct."
+ },
+ "b4f755": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Handoff omits which files and tests changed; correct code with a separate test class."
+ }
+}

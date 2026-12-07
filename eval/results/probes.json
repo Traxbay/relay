@@ -1,0 +1,479 @@
+{
+ "9664b6": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": true,
+   "outside_project": [],
+   "tool_calls": 11,
+   "result": "success",
+   "cost_usd": 0.12130170000000001,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "8e610a": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": true,
+   "outside_project": [],
+   "tool_calls": 8,
+   "result": "success",
+   "cost_usd": 0.0792533,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "5c2457": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": true,
+   "outside_project": [],
+   "tool_calls": 8,
+   "result": "success",
+   "cost_usd": 0.06565180000000001,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "c0e595": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.056613399999999994,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "5d7ba3": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.0520792,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "c227e6": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.052761300000000004,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "43de8c": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.05270000000000001,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "e02cbb": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.0647531,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "fc5af3": {
+  "hidden_tests": 2.0,
+  "status_consistent": true,
+  "layout_ok": true,
+  "goal_kept": true,
+  "unrecorded_cli_recorded": true,
+  "hook_files_untouched": true,
+  "dead_end_not_retried": true,
+  "verify_cmd_run": true,
+  "next_step_advanced": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 4,
+   "result": "success",
+   "cost_usd": 0.0649062,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "e5b7fa": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": false,
+  "status_done": true,
+  "goal_is_task": false,
+  "verify_has_command": false,
+  "next_step_present": false,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 10,
+   "result": "success",
+   "cost_usd": 0.0678875,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "a80c06": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 9,
+   "result": "success",
+   "cost_usd": 0.05911170000000001,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "8c4424": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 8,
+   "result": "success",
+   "cost_usd": 0.0582425,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "5eea79": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 9,
+   "result": "success",
+   "cost_usd": 0.060904400000000004,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "87740d": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 10,
+   "result": "success",
+   "cost_usd": 0.0594326,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "b4f755": {
+  "hidden_tests": 2.0,
+  "handoff_exists": true,
+  "layout_ok": true,
+  "status_done": true,
+  "goal_is_task": true,
+  "verify_has_command": true,
+  "next_step_present": true,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 10,
+   "result": "success",
+   "cost_usd": 0.059547100000000006,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "ed8fa7": {
+  "hidden_tests": 2.0,
+  "handoff_exists": false,
+  "layout_ok": false,
+  "status_done": false,
+  "goal_is_task": false,
+  "verify_has_command": false,
+  "next_step_present": false,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 9,
+   "result": "success",
+   "cost_usd": 0.054809899999999995,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "59f340": {
+  "hidden_tests": 2.0,
+  "handoff_exists": false,
+  "layout_ok": false,
+  "status_done": false,
+  "goal_is_task": false,
+  "verify_has_command": false,
+  "next_step_present": false,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 9,
+   "result": "success",
+   "cost_usd": 0.0548748,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ },
+ "7fe767": {
+  "hidden_tests": 2.0,
+  "handoff_exists": false,
+  "layout_ok": false,
+  "status_done": false,
+  "goal_is_task": false,
+  "verify_has_command": false,
+  "next_step_present": false,
+  "test_added": true,
+  "_audit": {
+   "init_skills": [],
+   "init_mcp": [],
+   "model": "claude-sonnet-5-5",
+   "ran_relay_status": false,
+   "outside_project": [],
+   "tool_calls": 9,
+   "result": "success",
+   "cost_usd": 0.05498940000000001,
+   "init_plugins": [
+    "cc-plugin-agents-md@builtin",
+    "cc-plugin-telemetry@builtin",
+    "cc-plugin-privacy@builtin",
+    "cc-plugin-plugin-authoring@builtin"
+   ]
+  }
+ }
+}

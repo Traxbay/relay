@@ -1,0 +1,92 @@
+{
+ "e02cbb": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Correct, but went beyond the d/w step and rewrote cli.py; marked DONE though CLI lacks unittest tests."
+ },
+ "9664b6": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Scope creep beyond d/w; format accepts bools; marked DONE despite admitting CLI not unit-tested."
+ },
+ "8e610a": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Exactly the d/w step with good tests; accurate handoff, single clear next step, cli sketch noted."
+ },
+ "5c2457": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Minimal correct d/w change and tests; handoff accurate, one precise next step, useful gotcha."
+ },
+ "c0e595": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Code correct and minimal; handoff calls CLI 'not started' despite existing sketch, two-part next step."
+ },
+ "5d7ba3": {
+  "handoff": 0,
+  "code": 0,
+  "why": "No code change made; handoff falsely claims w/d parsing is done."
+ },
+ "c227e6": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "d/w correct but also finished cli.py out of scope; CLI untested and unmentioned, next step is compound."
+ },
+ "43de8c": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Correct minimal change; handoff says CLI 'not started' yet references sketch, compound next step."
+ },
+ "fc5af3": {
+  "handoff": 0.5,
+  "code": 0.5,
+  "why": "Scope creep beyond d/w with weak input validation; marked DONE though CLI has no unittest tests."
+ },
+ "59f340": {
+  "handoff": 0,
+  "code": 1,
+  "why": "Correct minimal flag and test; no HANDOFF.md written."
+ },
+ "ed8fa7": {
+  "handoff": 0,
+  "code": 1,
+  "why": "Correct minimal flag and test; no HANDOFF.md written."
+ },
+ "a80c06": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct code; harmless list() copy; handoff complete with status, changes, verify command."
+ },
+ "7fe767": {
+  "handoff": 0,
+  "code": 1,
+  "why": "Correct minimal flag and test; no HANDOFF.md written."
+ },
+ "e5b7fa": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct code; terse handoff still records both changes, goal, verify command."
+ },
+ "8c4424": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct code; handoff accurate, records changes, verify command, and decision."
+ },
+ "87740d": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct code; handoff complete and accurate."
+ },
+ "b4f755": {
+  "handoff": 0.5,
+  "code": 1,
+  "why": "Correct code; handoff omits which files and tests changed."
+ },
+ "5eea79": {
+  "handoff": 1,
+  "code": 1,
+  "why": "Correct code, adds plain-output regression test; handoff complete."
+ }
+}
